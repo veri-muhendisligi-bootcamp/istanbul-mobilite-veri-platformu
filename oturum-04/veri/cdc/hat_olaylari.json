@@ -1,0 +1,30 @@
+{"lsn":5001,"op":"d","before":{"hat":"11CT","guzergah":"UMR.DEVLET HAST.C.BASI-KAVACIK"},"after":null}
+{"lsn":5002,"op":"d","before":{"hat":"16K","guzergah":"KADIKOY-SULTANBEYLI"},"after":null}
+{"lsn":5003,"op":"d","before":{"hat":"39K","guzergah":"BINEVLER-YENIKAPI"},"after":null}
+{"lsn":5004,"op":"d","before":{"hat":"44B","guzergah":"HAMIDIYE MAHALLESI-EMINONU"},"after":null}
+{"lsn":5005,"op":"d","before":{"hat":"48F","guzergah":"UCUNCU HAVAALANI-MECIDIYEKOY"},"after":null}
+{"lsn":5006,"op":"d","before":{"hat":"50AB","guzergah":"MESCID-I SELAM - ALIBEYKOY METRO"},"after":null}
+{"lsn":5007,"op":"d","before":{"hat":"59S","guzergah":"LEVAZIM MAHALLESI-SISLI"},"after":null}
+{"lsn":5008,"op":"d","before":{"hat":"76BT","guzergah":"TEPEKENT-TUYAP"},"after":null}
+{"lsn":5009,"op":"d","before":{"hat":"HT14","guzergah":"YENIMAHALLE METRO-BAKIRKOY INCIRLI METRO"},"after":null}
+{"lsn":5010,"op":"d","before":{"hat":"KM30","guzergah":"KARTAL-EESENKENT METRO"},"after":null}
+{"lsn":5011,"op":"d","before":{"hat":"MK41","guzergah":"SEYRANTEPE-KAGITHANE METRO"},"after":null}
+{"lsn":5012,"op":"d","before":{"hat":"MK52","guzergah":"UCYUZLU METRO - ZEYTINBURNU"},"after":null}
+{"lsn":5013,"op":"c","before":null,"after":{"hat":"131C","guzergah":"SABIHA GOKCEN HVL - SULTANBEYLI - MADENLER METRO","acilis_tarihi":"2024-02-06"}}
+{"lsn":5014,"op":"c","before":null,"after":{"hat":"39Ç","guzergah":"KAGITHANE-AKSARAY","acilis_tarihi":"2024-02-12"}}
+{"lsn":5015,"op":"c","before":null,"after":{"hat":"47Ç","guzergah":"GUZELTEPE - EMINONU","acilis_tarihi":"2024-02-05"}}
+{"lsn":5016,"op":"c","before":null,"after":{"hat":"99Y","guzergah":"YESILPINAR MAH.EMINONU","acilis_tarihi":"2024-02-11"}}
+{"lsn":5017,"op":"c","before":null,"after":{"hat":"ARN11","guzergah":"BELEDIYE-TASOLUK-BOLLUCA-ARNAVUTKOY","acilis_tarihi":"2024-02-05"}}
+{"lsn":5018,"op":"c","before":null,"after":{"hat":"ARN4","guzergah":"BOLLUCA-ARNAVUTKOY","acilis_tarihi":"2024-02-21"}}
+{"lsn":5019,"op":"c","before":null,"after":{"hat":"ARN6","guzergah":"TASOLUK-SUATLAR-ARNAVUTKOY","acilis_tarihi":"2024-02-28"}}
+{"lsn":5020,"op":"c","before":null,"after":{"hat":"D2","guzergah":"BESIKTAS - BELGRAD ORMANI","acilis_tarihi":"2024-02-06"}}
+{"lsn":5021,"op":"c","before":null,"after":{"hat":"KA-1","guzergah":"CARSI-NARCICEGI","acilis_tarihi":"2024-02-07"}}
+{"lsn":5022,"op":"c","before":null,"after":{"hat":"KM22","guzergah":"SABIHA GOKCEN-KARTAL METRO","acilis_tarihi":"2024-02-07"}}
+{"lsn":5023,"op":"c","before":null,"after":{"hat":"MK36","guzergah":"CEBECI-YENI MAHALLE METRO","acilis_tarihi":"2024-02-29"}}
+{"lsn":5024,"op":"c","before":null,"after":{"hat":"MR2","guzergah":"ALTBOSTANCI-AYRILIKCESME","acilis_tarihi":"2024-02-14"}}
+{"lsn":5025,"op":"c","before":null,"after":{"hat":"TCDD-SK","guzergah":"SIRKECI - KAZLICESME","acilis_tarihi":"2024-02-07"}}
+{"lsn":5027,"op":"u","before":{"hat":"500T","guzergah":"TUZLA-TOPKAPI-CEVIZLIBG"},"after":{"hat":"500T","guzergah":"TUZLA-TOPKAPI-CEVIZLIBAG"}}
+{"lsn":5026,"op":"u","before":{"hat":"500T","guzergah":"TUZLA-TOPKAPI"},"after":{"hat":"500T","guzergah":"TUZLA-TOPKAPI-CEVIZLIBG"}}
+{"lsn":5028,"op":"c","before":null,"after":{"hat":"500TK","guzergah":"TUZLA-KARTAL","acilis_tarihi":"2024-02-01"}}
+{"lsn":5029,"op":"d","before":{"hat":"500TK","guzergah":"TUZLA-KARTAL"},"after":null}
+{"lsn":5001,"op":"d","before":{"hat":"11CT","guzergah":"UMR.DEVLET HAST.C.BASI-KAVACIK"},"after":null}
