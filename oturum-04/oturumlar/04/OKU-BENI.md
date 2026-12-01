@@ -3,7 +3,7 @@
 Bugünün uygulamalarında boşluk doldurmuyorsunuz; ifadeleri kendiniz yazıyorsunuz. Her uygulama aynı beş adımla yapılır:
 
 1. Dosyayı soldaki gezginde `oturumlar/04` klasöründen açıyorsunuz.
-2. Numaralı yorumların (①, ②) altına istenen ifadeyi yazıyorsunuz. Yorumun altındaki satırlar ifadenin tablosunu ve kolonlarını, kalıbın da hangi örnekte durduğunu söyler.
+2. Numaralı yorumların (①, ②) altına istenen ifadeyi yazıyorsunuz. Yorum, `--` ile başlayan ve çalıştırılmayan not satırıdır; ifade, noktalı virgülle biten tek bir SQL komutudur. Yorumun altındaki satırlar ifadenin tablosunu ve kolonlarını, kalıbın da hangi örnekte durduğunu söyler.
 3. Dosyayı Ctrl+S (Mac'te Cmd+S) ile kaydediyorsunuz.
 4. Dosyayı DuckDB'de `.read` ve dosyanın yoluyla çalıştırıyorsunuz. Uygulama 1, 3 ve 4 iki kez çalıştırılır: ikinci çalıştırma, yüklemenin tekrarda tabloyu değiştirmediğini gösterir.
 5. Çıktıyı okuyorsunuz.
@@ -61,7 +61,7 @@ Amaç: bir dosyayı, ikinci kez çalıştığında tabloyu değiştirmeyecek bi�
 
 ## Blok 2 | API Ve JSON
 
-Amaç: bir API'nin kayıtlı yanıtlarını okuyup tipli bir görünüme çevirmek. API yanıtı JSON olarak ve sayfa sayfa gelir: bir sayfada en çok 32.000 kayıt, `total` toplam kayıt sayısı, `next` sonraki sayfanın adresi. `read_json` yanıtı okur, `unnest` kayıt listesini satırlara açar. Değerler metin olarak gelir: metin olarak "999", "1580"den büyük görünür. Bu yüzden her alan doğru tipe çevrilir. 429 ve 5xx yanıtlarında istek bekleyerek yeniden denenir. Kaynak geç saatleri sonradan tamamlar: 1 Şubat'ın ilk çekiminde son üç saatin 738 ölçümü yoktu.
+Amaç: bir API'nin kayıtlı yanıtlarını okuyup her değeri doğru tipte bir görünüme çevirmek. Görünüm (VIEW) adı olan kayıtlı bir sorgudur: tablo gibi okunur ama veri tutmaz. API yanıtı JSON olarak ve sayfa sayfa gelir: bir sayfada en çok 32.000 kayıt, `total` toplam kayıt sayısı, `next` sonraki sayfanın adresi. `read_json` yanıtı okur, `unnest` kayıt listesini satırlara açar. Değerler yazı olarak gelir. Bilgisayar iki yazıyı sözlükteki gibi ilk harften karşılaştırır: yazı olarak "999", "1580"den büyük sayılır. Bu yüzden her alan doğru tipe çevrilir. `::BIGINT` değeri tam sayıya, `::DOUBLE` ondalık sayıya, `::TIMESTAMP` tarih ve saate çevirir. API "çok fazla istek" (429) ya da sunucu hatası (500, 502, 503) döndürürse istek bekleyerek yeniden denenir. Kaynak geç saatleri sonradan tamamlar: 1 Şubat'ın ilk çekiminde son üç saatin 738 ölçümü yoktu.
 
 Örnekler: `.read oturumlar/04/b2_ornekler.sql`
 
@@ -79,7 +79,7 @@ Oturumda aynı görünüm bir AI asistanına da yazdırıldı. Asistanın görü
 
 ## Blok 3 | Geç Gelen Veri Ve MERGE
 
-Amaç: aynı ölçümün iki çekimle geldiği kaynağı tabloya, her ölçüm tek satır ve en doğru değeriyle olacak biçimde yüklemek. Raporlar olay zamanına, yani ölçümün zamanına göre toplanır; kaydın geldiği an varış zamanıdır. İkinci çekim `INSERT` ile eklenince 1 Şubat 63.611 satır olur, oysa 57.164 ölçüm vardır. `MERGE` kaynağı hedefle anahtardan eşleştirir: anahtar `DATE_TIME` ve `GEOHASH`. Eşleşen satır yalnızca daha yeni bir çekimle güncellenir, eşleşmeyen satır eklenir. Aynı veri ikinci kez geldiğinde hiçbir satır değişmez ve yeni snapshot yazılmaz. Kaynak `MERGE`'ten önce `QUALIFY` ile ölçüm başına tek satıra indirilir; en son çekim kazanır.
+Amaç: aynı ölçümün iki çekimle geldiği kaynağı tabloya, her ölçüm tek satır ve en doğru değeriyle olacak biçimde yüklemek. Raporlar olay zamanına, yani ölçümün zamanına göre toplanır; kaydın geldiği an varış zamanıdır. İkinci çekim `INSERT` ile eklenince 1 Şubat 63.611 satır olur, oysa 57.164 ölçüm vardır. `MERGE` kaynağı hedefle anahtardan eşleştirir: anahtar `DATE_TIME` ve `GEOHASH`. Eşleşen satır yalnızca daha yeni bir çekimle güncellenir, eşleşmeyen satır eklenir. Aynı veri ikinci kez geldiğinde hiçbir satır değişmez ve yeni snapshot yazılmaz. Kaynak `MERGE`'ten önce ölçüm başına tek satıra indirilir: `row_number()` her ölçümün kayıtlarını en yeni çekimden başlayarak 1, 2 diye numaralar, `QUALIFY` yalnızca 1 numarayı bırakır. Böylece en son çekim kazanır.
 
 Örnekler: `.read oturumlar/04/b3_ornekler.sql`
 
@@ -99,7 +99,7 @@ Oturumda aynı `MERGE` bir AI asistanına da yazdırıldı. Asistanın `MERGE`'�
 
 ## Blok 4 | CDC Ve Şema Evrimi
 
-Amaç: bir veritabanının değişikliklerini olay olarak alıp hat tablosuna doğru sırayla ve bir kez uygulamak. Log tabanlı CDC veritabanının işlem günlüğünü okur; ekleme, güncelleme ve silme oluş sırasıyla gelir. Her olay dört alan taşır: `lsn` sıra numarası, `op` türü (`c`, `u`, `d`), `before` ve `after`. Olaylar dosyanın sırasıyla değil `lsn` sırasıyla uygulanır: 500T'nin iki güncellemesi dosyaya ters sırayla yazılmıştır. Aynı olay iki kez gelebilir; hat başına yalnızca son olay uygulanır. Silme fiziksel olabilir, satır tablodan çıkar; mantıksal olabilir, satır kalır ve işaretlenir. Olaylar yeni bir alan getirdiğinde tabloya kolon eklenir: `ALTER TABLE ... ADD COLUMN`.
+Amaç: bir veritabanının değişikliklerini olay olarak alıp hat tablosuna doğru sırayla ve bir kez uygulamak. Log tabanlı CDC veritabanının işlem günlüğünü okur; ekleme, güncelleme ve silme oluş sırasıyla gelir. Her olay dört alan taşır: `lsn` olayın veritabanındaki sıra numarası, `op` türü (`c` ekleme, `u` güncelleme, `d` silme), `before` değişiklikten önceki satır, `after` sonraki satır. Olaylar dosyanın sırasıyla değil `lsn` sırasıyla uygulanır: 500T'nin iki güncellemesi dosyaya ters sırayla yazılmıştır. Aynı olay iki kez gelebilir; hat başına yalnızca son olay uygulanır. Silme fiziksel olabilir, satır tablodan çıkar; mantıksal olabilir, satır kalır ve işaretlenir. Olaylar yeni bir alan getirdiğinde tabloya kolon eklenir: `ALTER TABLE ... ADD COLUMN`.
 
 Örnekler: `.read oturumlar/04/b4_ornekler.sql`
 
