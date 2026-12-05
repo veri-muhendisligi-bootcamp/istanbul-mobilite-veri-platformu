@@ -1,0 +1,5 @@
+version: 2
+
+models:
+  - name: trafik_api
+    # Uygulama 3 ②: DATE_TIME ve GEOHASH birleşimi tekil olsun

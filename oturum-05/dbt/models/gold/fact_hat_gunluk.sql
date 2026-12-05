@@ -1,0 +1,23 @@
+-- Uygulama 1: fact tablosu dbt modeli olarak.
+-- Geçen pazartesi bu tabloyu iki ifadeyle kurduk: Ocak için CREATE TABLE, Şubat için INSERT.
+--
+--   CREATE TABLE lake.gold.fact_hat_gunluk AS
+--   SELECT transition_date AS gun, line_name AS hat,
+--          sum(number_of_passage) AS yolculuk,
+--          sum(number_of_passenger) AS yolcu
+--   FROM lake.silver.toplu_ulasim
+--   WHERE transition_date < DATE '2024-02-01'
+--   GROUP BY transition_date, line_name;
+--
+--   INSERT INTO lake.gold.fact_hat_gunluk
+--   SELECT transition_date, line_name, sum(number_of_passage), sum(number_of_passenger)
+--   FROM lake.silver.toplu_ulasim
+--   WHERE transition_date >= DATE '2024-02-01'
+--   GROUP BY transition_date, line_name;
+--
+-- Bir dbt modeli tek bir SELECT'tir. Tabloyu dbt kurar: CREATE TABLE ve INSERT yazılmaz.
+-- ① Tek bir SELECT: Ocak ve Şubat birlikte, WHERE yok
+--   Kolonlar: gun, hat, yolculuk, yolcu
+-- ② FROM: silver modelinin ref'i (kalıp: dim_hat.sql)
+-- Çalıştırma, dbt klasöründe: dbt-core run --select fact_hat_gunluk+
+
