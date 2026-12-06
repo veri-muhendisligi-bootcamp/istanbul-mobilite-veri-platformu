@@ -180,12 +180,12 @@ dbt-core test --select dim_hat toplu_ulasim
 
 Son satır `Done. PASS=6 WARN=1 ERROR=0` yazar. WARN, ilçe kolonunun `not_null` testidir: 390.709 satır.
 
-**Uygulama 3: rapor ekibinin iki şikayeti (15 dakika)**
+**Uygulama 3: raporda güzergahı boş satırlar (15 dakika)**
 
-Rapor ekibi iki kusurun bir daha rapora ulaşmasını istemiyor: aynı trafik ölçümünün iki kez sayılması ve fact tablosunda hat boyutunda olmayan bir hat. Raporlama aracının da bir şartı var: fact tablosunun kolonları ve tipleri sözleşmedeki gibi kalmalı. Üç durumda da pipeline durmalı. Hangi testin hangi kusuru yakaladığına siz karar vereceksiniz.
+Rapor ekibi aylık raporda bazı satırların güzergahını boş görüyor. Hat boyutunda olmayan bir hat fact tablosuna girerse rapor o hattın güzergahını bulamaz ve satırı güzergahsız gösterir. Ekip böyle bir satırın her gece kendiliğinden yakalanmasını istiyor; çıkarsa pipeline durmalı.
 
-- Dosyalar: `dbt/models/gold/gold.yml` ve `dbt/models/silver/trafik_api.yml`. Testlerin yeri yorumlarla işaretli.
-- Test türleri:
+- Dosya: `dbt/models/gold/gold.yml`. Testin yeri, fact tablosunun `hat` kolonunun altında yorumla işaretli.
+- ① Bu kusuru hangi test yakalar? Karar verin:
 
 | Test | Neyi yakalar |
 |---|---|
@@ -194,41 +194,23 @@ Rapor ekibi iki kusurun bir daha rapora ulaşmasını istemiyor: aynı trafik ö
 | `accepted_values` | Listede olmayan değer |
 | `relationships` | Başka bir modelde karşılığı olmayan değer |
 
-- Kolon düzeyindeki bir testin yazılışı `gold.yml` dosyasında, fact tablosunun `gun` kolonunda. Model düzeyindeki bir test kolonların üstüne yazılır; iki kolonun birlikte tekil olması böyle sınanır:
+- ② Aynı dosyada, fact tablosunun `gun` kolonunda bu türden bir test zaten var: her günün tarih boyutunda karşılığı olmalı. Onu örnek alıp `hat` kolonuna yazın. Hangi modele (`to`) ve o modelin hangi kolonuna (`field`) bakılacağını siz bulacaksınız. Dosyayı kaydedin.
+- ③ dbt terminalinde testi çalıştırın. Tabloda şu an böyle bir hat yok; test geçmeli:
 
 ```
-    data_tests:
-      - <test_türü>:
-          arguments:
-            column_name: "<KOLON1> || '-' || <KOLON2>"
+dbt-core test --select fact_hat_gunluk
 ```
 
-- ① İki şikayet için birer test yazın.
-- ② Sözleşmeyi açın: `gold.yml` dosyasında fact tablosunun altındaki iki satırı (`# config:` ve `#   contract: ...`) seçip Ctrl+/ (Mac'te Cmd+/) ile yorumdan çıkarın.
-- Dosyaları kaydedin. Çalıştırma, dbt terminalinde:
-
-```
-dbt-core build --select fact_hat_gunluk trafik_api
-```
-
-- Build durursa hata tablosunu okuyun: hangi kolon, hangi tip, neden. Modeli düzeltin ve build'i yeniden çalıştırın.
-- ③ Testiniz gerçekten yakalıyor mu? Kusuru kendiniz yaratın. DuckDB terminalinde fact tablosuna hat boyutunda olmayan bir hat ekleyin:
+- Testin gerçekten çalıştığını görmek için kusuru kendiniz yaratın. DuckDB terminalinde fact tablosuna hat boyutunda olmayan bir hat ekleyin:
 
 ```
 INSERT INTO lake.gold.fact_hat_gunluk VALUES (DATE '2024-01-15', 'HAYALET', 1, 1);
 ```
 
-- dbt terminalinde testi çalıştırın, sonra tabloyu dbt ile yeniden kurup testi bir kez daha çalıştırın:
-
-```
-dbt-core test --select fact_hat_gunluk
-dbt-core run --select fact_hat_gunluk
-dbt-core test --select fact_hat_gunluk
-```
-
-- Sohbete: son build'in PASS, WARN ve ERROR sayıları; yarattığınız kusuru hangi testin yakaladığı.
-- Takılırsanız: hat boyutunda olmayan bir hat, başka bir modelde karşılığı olmayan değerdir. Bir ölçümü iki kolon birlikte tanımlar; bu iki kolonu Uygulama 2'de anahtar yaptınız.
-- İleri görev: fact modelinde bir kolonun adını değiştirip build'i çalıştırın, sözleşmenin hatasını okuyun ve adı geri alın.
+- dbt terminalinde testi yeniden çalıştırın. Testiniz doğruysa HAYALET hattını yakalar.
+- Sohbete: HAYALET'ten sonra testin sonucu.
+- Takılırsanız: hat boyutu `dim_hat` modelidir; hat adları o modelin `hat` kolonunda durur.
+- İleri görev: model sözleşmesi bu dosyada açık. `fact_hat_gunluk.sql` dosyasında bir kolonun adını değiştirin, dbt terminalinde `dbt-core run --select fact_hat_gunluk` çalıştırın ve sözleşmenin hatasını okuyun. Sonra adı geri alın ve dosyayı kaydedin.
 
 ## Blok 4 | Veri Sözleşmesi, Tazelik, Hacim Ve Lineage
 
@@ -240,7 +222,7 @@ Amaç: tabloyu kullanan ekiple yapılan anlaşmanın maddelerini ölçmek ve bir
 
 **Uygulama 4: pazartesi sabahı denetim (20 dakika)**
 
-Pazartesi sabahı rapor ekibi üç soruyla geliyor. Trafik verisi sözleşmedeki süre içinde mi geliyor? Birinci gecenin trafik verisi eksiksiz mi? Denetçi de soruyor: aylık raporda Ocak'ta 34 hattı için yazan 20.609.720 hangi dosyalardan geliyor? Ekip bir de şunu bilmek istiyor: silver'daki yolculuk kuralı değişirse hangi modeller etkilenir?
+Pazartesi sabahı rapor ekibi ve bir denetçi dört soruyla geliyor. Trafik verisi sözleşmedeki süre içinde mi geliyor? Birinci gecenin trafik verisi eksiksiz mi? Denetçinin sorusu şu: aylık raporda Ocak'ta 34 hattı için yazan 20.609.720 hangi dosyalardan geliyor? Son soru: silver'daki yolculuk kuralı değişirse hangi modeller etkilenir?
 
 - ① Tazelik: veri zamanında geliyor mu? `dbt/models/kaynaklar.yml`, `trafik_dosyalari` kaynağının altındaki yorumun altına. `...` yerlerine sözleşmenin `tazelik` bölümündeki gün sayıları gelir (`veri_sozlesmesi.yml`). Kalıp:
 
@@ -298,7 +280,7 @@ dbt-core build
 | Görülen hata | Nedeni | Ne yapılır |
 |---|---|---|
 | `No dbt_project.yml found at expected path` | Komut `dbt` klasörünün dışında | Önce `cd dbt` |
-| `Could not find profile named 'lab'` | Hazırlığın bağlantı dosyası yok | Depo kökünde `bash oturumlar/05/hazirlik.sh` |
+| `Could not find profile named 'lab'` | Hazırlığın bağlantı dosyası yok | `cd ..` ile depo köküne dönülür, `bash oturumlar/05/hazirlik.sh` çalışır, ardından yeniden `cd dbt` |
 | `make: *** No rule to make target` | `make` komutu `dbt` klasöründe yazıldı | Önce `cd ..` |
 | `Parser Error: syntax error at or near ")"` | Model dosyası boş ya da kaydedilmedi | SELECT yazılır, Ctrl+S |
 | `Parser Error: syntax error at or near ";"` | Modelin sonunda noktalı virgül var | Noktalı virgül silinir |

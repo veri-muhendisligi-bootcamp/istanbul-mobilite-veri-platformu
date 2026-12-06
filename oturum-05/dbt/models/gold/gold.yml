@@ -14,9 +14,9 @@ models:
                 values: ['OTOYOL', 'RAYLI', 'DENİZ']
 
   - name: fact_hat_gunluk
-    # Uygulama 3, raporlama aracının şartı: kolonlar ve tipler değişmesin. Alttaki iki satırı Ctrl+/ ile yorumdan çıkarın
-    # config:
-    #   contract: {enforced: true}
+    # Model sözleşmesi: tablonun kolonları ve tipleri aşağıdakilerle aynı olmazsa dbt modeli kurmaz.
+    config:
+      contract: {enforced: true}
     columns:
       - name: gun
         data_type: date
