@@ -1,9 +1,9 @@
 -- Trafik API'sinin yanıtları. Her satır bir sensörün (GEOHASH) bir saatlik ölçümü.
--- Uygulama 2: model şimdilik table; her çalıştırmada bütün yanıt dosyalarını okur ve tabloyu baştan kurar.
--- ① config'e üç ayar (kalıp: OKU-BENI.md):
---    incremental, anahtar DATE_TIME ve GEOHASH, merge
--- ② WHERE altına filtre: tablodaki son çekimden sonrakiler
--- Çalıştırma komutları oturumlar/05/OKU-BENI.md dosyasında.
+-- Uygulama 2: model şimdilik tablo; her çalıştırmada bütün yanıt dosyalarını okur ve tabloyu baştan kurar.
+-- Artımlı yapmak için iki adım. İki kalıp da oturumlar/05/OKU-BENI.md dosyasında.
+-- ① config'in içine, partitioned_by satırının üstüne üç satır: artımlı model, anahtar ve strateji.
+-- ② WHERE satırının hemen altına is_incremental bloğu: tablodaki en son çekimden sonra gelenler.
+-- Kaydedin (Ctrl+S). Üç gecenin komutları da OKU-BENI.md dosyasında.
 {{ config(
     partitioned_by='month(DATE_TIME)',
     merge_update_condition='DBT_INTERNAL_SOURCE._cekim_zamani > DBT_INTERNAL_DEST._cekim_zamani'

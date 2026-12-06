@@ -26,9 +26,7 @@ unit_tests:
           - {transition_date: 2024-01-09, line_name: '34', number_of_passage: 100, number_of_passenger: 80}
           - {transition_date: 2024-01-10, line_name: '34', number_of_passage: 120, number_of_passenger: 90}
           - {transition_date: 2024-01-10, line_name: '34', number_of_passage: 120, number_of_passenger: 90}
-          # Uygulama 3 ③: 14 Şubat için iki satır
     expect:
       rows:
         - {transition_date: 2024-01-09, line_name: '34', number_of_passage: 100, number_of_passenger: 80}
         - {transition_date: 2024-01-10, line_name: '34', number_of_passage: 120, number_of_passenger: 90}
-        # Uygulama 3 ③: 14 Şubat'ın beklenen satırı

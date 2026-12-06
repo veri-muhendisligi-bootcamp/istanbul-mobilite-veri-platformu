@@ -4,7 +4,8 @@
 # 2. Bronze toplu ulaşım ve trafik tablolarını sınar; eksik ya da farklıysa dosyalardan yeniden kurar.
 # 3. dbt'nin bağlantı dosyasını yazar: ~/.dbt/profiles.yml. Dosya lab kataloğunun gizli anahtarını taşır ve
 #    depoya girmez.
-# 4. dbt'nin kataloğa bağlandığını sınar.
+# 4. dbt'nin kataloğa bağlandığını, tarih boyutunu kurarak sınar. Uygulama 3'ün ilişki testi bu tabloyu okur;
+#    oturumun hiçbir komutu onu ayrıca kurmaz.
 set -uo pipefail
 cd "$(dirname "$0")/../.." || exit 1
 
@@ -74,9 +75,11 @@ PROFIL
 umask 022
 chmod 600 ~/.dbt/profiles.yml
 
-echo "4/4 dbt bağlantısı"
-if ! (cd dbt && dbt-core debug 2>&1 | grep -q "All checks passed"); then
-    echo "EKSİK: dbt kataloğa bağlanamadı. cd dbt && dbt-core debug çıktısının son satırlarını sohbete kopyalayın."
+echo "4/4 dbt bağlantısı: tarih boyutu kurulur"
+DBT_CIKTISI="$(cd dbt && dbt-core run --select dim_tarih 2>&1)"
+if ! grep -q "Done. PASS=1 " <<< "${DBT_CIKTISI}"; then
+    echo "EKSİK: dbt kataloğa bağlanamadı. cd dbt && dbt-core run --select dim_tarih çıktısının son satırlarını"
+    echo "sohbete kopyalayın."
     exit 1
 fi
 

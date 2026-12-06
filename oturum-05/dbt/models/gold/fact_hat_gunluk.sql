@@ -15,9 +15,10 @@
 --   WHERE transition_date >= DATE '2024-02-01'
 --   GROUP BY transition_date, line_name;
 --
--- Bir dbt modeli tek bir SELECT'tir. Tabloyu dbt kurar: CREATE TABLE ve INSERT yazılmaz.
--- ① Tek bir SELECT: Ocak ve Şubat birlikte, WHERE yok
---   Kolonlar: gun, hat, yolculuk, yolcu
--- ② FROM: silver modelinin ref'i (kalıp: dim_hat.sql)
--- Çalıştırma, dbt klasöründe: dbt-core run --select fact_hat_gunluk+
-
+-- Bir dbt modeli tek bir SELECT'tir; tabloyu dbt kurar. Üç adım:
+-- ① CREATE TABLE'daki SELECT'i, SELECT satırından GROUP BY satırına kadar, bu dosyanın sonuna kopyalayın.
+--    Satır başlarındaki iki tireyi ve GROUP BY satırının sonundaki noktalı virgülü silin.
+-- ② WHERE satırını silin: model Ocak ile Şubat'ı birlikte okur.
+-- ③ FROM satırındaki tablo adını silin, yerine silver modelinin ref'ini yazın.
+--    Kalıp: aynı klasördeki dim_hat.sql dosyasının FROM satırı.
+-- Kaydedin (Ctrl+S). Çalıştırma, dbt terminalinde: dbt-core run --select fact_hat_gunluk hat_aylik

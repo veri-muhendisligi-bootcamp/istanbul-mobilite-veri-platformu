@@ -14,7 +14,7 @@ models:
                 values: ['OTOYOL', 'RAYLI', 'DENİZ']
 
   - name: fact_hat_gunluk
-    # Uygulama 3 ④: sözleşmenin iki satırını Ctrl+/ ile yorumdan çıkarın
+    # Uygulama 3 ③: sözleşmenin iki satırını Ctrl+/ ile yorumdan çıkarın
     # config:
     #   contract: {enforced: true}
     columns:
