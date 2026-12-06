@@ -1,9 +1,10 @@
 -- Trafik API'sinin yanıtları. Her satır bir sensörün (GEOHASH) bir saatlik ölçümü.
--- Uygulama 2: model şimdilik tablo; her çalıştırmada bütün yanıt dosyalarını okur ve tabloyu baştan kurar.
--- Artımlı yapmak için iki adım. İki kalıp da oturumlar/05/OKU-BENI.md dosyasında.
--- ① config'in içine, partitioned_by satırının üstüne üç satır: artımlı model, anahtar ve strateji.
--- ② WHERE satırının hemen altına is_incremental bloğu: tablodaki en son çekimden sonra gelenler.
--- Kaydedin (Ctrl+S). Üç gecenin komutları da OKU-BENI.md dosyasında.
+-- Uygulama 2: gece işi uzuyor. Model şimdilik tablo: her gece bütün yanıt dosyalarını okur ve tabloyu baştan kurar.
+-- İstek: model her gece yalnızca yeni gelen çekimleri işlesin. API geç gelen ölçümleri ertesi gece yeniden gönderir;
+-- aynı ölçüm iki kez sayılmasın.
+-- ① config'in içine, partitioned_by satırının üstüne: modelin türü, bir ölçümü tanımlayan kolonlar ve strateji.
+-- ② WHERE satırının hemen altına is_incremental bloğu: her gece hangi kayıtlar okunacak?
+-- Kalıplar ve boşluklar oturumlar/05/OKU-BENI.md dosyasında. Kaydedin (Ctrl+S).
 {{ config(
     partitioned_by='month(DATE_TIME)',
     merge_update_condition='DBT_INTERNAL_SOURCE._cekim_zamani > DBT_INTERNAL_DEST._cekim_zamani'

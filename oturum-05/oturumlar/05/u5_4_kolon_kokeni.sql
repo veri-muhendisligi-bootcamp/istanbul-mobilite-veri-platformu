@@ -1,10 +1,10 @@
 .pager off
--- Uygulama 4 ③: bir kolonun kaynağını OpenLineage olaylarından izlemek.
+-- Uygulama 4 ③: denetim sorusu. Aylık rapordaki 20.609.720 hangi dosyalardan geliyor?
 -- Önce dbt terminalinde: dbt-core build, ardından /opt/lab/airflow/bin/python ../lab/lineage.py
 -- Sonra DuckDB terminalinde: .read oturumlar/05/u5_4_kolon_kokeni.sql
--- Dosyanın üst kısmı hazır: olayları okur ve iki görünüm kurar; değiştirilmez.
--- Sizin işiniz en alttaki Adım 2, 3 ve 4: ___ yerlerini doldurmak. Her adımdan sonra dosya kaydedilir ve .read
--- yeniden çalıştırılır. Adım 4 doldurulana kadar "Table with name ___ does not exist" hatası verir.
+-- Dosyanın üst kısmı hazır: olayları okur, iki görünüm ve iki makro kurar; değiştirilmez.
+-- Sizin işiniz en alttaki üç sorgu: ___ yerlerini doldurun, kaydedin ve .read'i yeniden çalıştırın.
+-- Sorgu 3 doldurulana kadar "Table with name ___ does not exist" hatası verir.
 
 -- Olaylar: dbt'nin her model ve test için yazdığı başlangıç (START) ve bitiş (COMPLETE) olayları
 CREATE OR REPLACE VIEW lineage_olay AS
@@ -29,15 +29,34 @@ WITH cikti AS (SELECT unnest(outputs) AS c FROM lineage_olay WHERE eventType = '
 SELECT tablo, k.key AS kolon, g.name AS kaynak_tablo, g.field AS kaynak_kolon
 FROM kolon, unnest(k.value.inputFields) AS t(g);
 
--- Adım 1, hazır: hat_aylik görünümünün yolculuk kolonu nereden geliyor?
-SELECT * FROM kolon_kokeni WHERE tablo = 'lake.gold.hat_aylik' AND kolon = 'yolculuk';
+-- geriye(tablo, kolon): bir kolonun kaynağını zincir boyunca geriye doğru izler.
+CREATE OR REPLACE MACRO geriye(bas_tablo, bas_kolon) AS TABLE
+WITH RECURSIVE zincir(adim, tablo, kolon, kaynak_tablo, kaynak_kolon) AS (
+    SELECT DISTINCT 1, tablo, kolon, kaynak_tablo, kaynak_kolon
+    FROM kolon_kokeni WHERE tablo = bas_tablo AND kolon = bas_kolon
+    UNION
+    SELECT z.adim + 1, k.tablo, k.kolon, k.kaynak_tablo, k.kaynak_kolon
+    FROM zincir AS z JOIN kolon_kokeni AS k ON k.tablo = z.kaynak_tablo AND k.kolon = z.kaynak_kolon
+)
+SELECT * FROM zincir ORDER BY adim;
 
--- Adım 2: Adım 1'in sonucundaki kaynak_tablo ve kaynak_kolon değerlerini ___ yerlerine yazın.
-SELECT * FROM kolon_kokeni WHERE tablo = '___' AND kolon = '___';
+-- ileriye(tablo, kolon): bir kolon değişirse etkilenen kolonları zincir boyunca ileriye doğru bulur.
+CREATE OR REPLACE MACRO ileriye(bas_tablo, bas_kolon) AS TABLE
+WITH RECURSIVE etki(adim, tablo, kolon) AS (
+    SELECT DISTINCT 1, tablo, kolon
+    FROM kolon_kokeni WHERE kaynak_tablo = bas_tablo AND kaynak_kolon = bas_kolon
+    UNION
+    SELECT e.adim + 1, k.tablo, k.kolon
+    FROM etki AS e JOIN kolon_kokeni AS k ON k.kaynak_tablo = e.tablo AND k.kaynak_kolon = e.kolon
+)
+SELECT * FROM etki ORDER BY adim, tablo, kolon;
 
--- Adım 3: zincirin bir adım gerisi. Adım 2'nin sonucundaki kaynak_tablo ve kaynak_kolon değerlerini yazın.
-SELECT * FROM kolon_kokeni WHERE tablo = '___' AND kolon = '___';
+-- Sorgu 1: rapordaki sayı hangi tablonun hangi kolonunda duruyor? Başlangıç noktasını yazın.
+SELECT * FROM geriye('___', '___');
 
--- Adım 4: zincir bir bronze tablosunda biter. ___ yerine Adım 3'ün sonucundaki kaynak_tablo değerini yazın.
--- Sorgu, bronze tablosunun satırlarının hangi dosyadan yüklendiğini sayar.
+-- Sorgu 2: silver'daki yolculuk kolonunun kuralı değişirse hangi modellerin hangi kolonları etkilenir?
+-- Sorgu 1'in sonucundaki silver adımının tablo ve kolon adını yazın.
+SELECT * FROM ileriye('___', '___');
+
+-- Sorgu 3: zincirin sonundaki bronze tablosunun satırları hangi dosyalardan yüklendi? Tablonun adını yazın.
 SELECT _kaynak_dosya, count(*) AS satir FROM ___ GROUP BY ALL ORDER BY ALL;

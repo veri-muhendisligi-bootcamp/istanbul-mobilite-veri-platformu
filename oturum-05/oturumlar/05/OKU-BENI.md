@@ -3,10 +3,12 @@
 Bugün tabloları elle çalıştırılan SQL dosyalarıyla değil, dbt adlı bir araçla kuracaksınız. dbt projesi deponuzun `dbt` klasöründe. Uygulamalarda projenin dosyalarına yazacaksınız: bir model dosyasına SELECT, bir YAML dosyasına test ya da ayar. Her uygulama aynı beş adımla yapılır:
 
 1. Dosyayı soldaki gezginde açın.
-2. Dosyadaki numaralı adımları (①, ②, ③) sırayla yapın. SQL dosyalarında yorum satırı `--` ile, YAML dosyalarında `#` ile başlar. Kalıplar bu dosyada, her uygulamanın altında.
+2. Dosyadaki yorumun anlattığı görevi yapın; görevin birden çok adımı varsa adımlar numaralıdır (①, ②, ③). SQL dosyalarında yorum satırı `--` ile, YAML dosyalarında `#` ile başlar. Kalıplar bu dosyada, her uygulamanın altında.
 3. Dosyayı Ctrl+S (Mac'te Cmd+S) ile kaydedin.
 4. dbt terminalinde uygulamanın komutunu çalıştırın.
 5. Çıktıyı okuyun ve kontrolü yapın.
+
+Uygulamayı bitiremezseniz: çözüm slaytından sonra eğitmen çözümü sohbete yapıştırır. Dosyanıza koyup aynı komutu çalıştırın ve sonraki uygulamaya geçin.
 
 ## İki Terminal
 
@@ -60,32 +62,38 @@ dbt önce silver toplu ulaşımı, sonra hat boyutunu kurar. Son satır `Done. P
 SELECT * FROM lake.gold.dim_hat ORDER BY hat LIMIT 5;
 ```
 
-**Uygulama 1: fact tablosu dbt modeli olarak (15 dakika)**
+**Uygulama 1: en yoğun saat (15 dakika)**
 
-- Dosya: `dbt/models/gold/fact_hat_gunluk.sql`. Geçen pazartesinin iki ifadesi dosyanın başında yorum olarak durur.
-- ① `CREATE TABLE`'daki SELECT'i, `SELECT` satırından `GROUP BY` satırına kadar, dosyanın sonuna kopyalayın. Satır başlarındaki iki tireyi (`--`) ve `GROUP BY` satırının sonundaki noktalı virgülü silin. Satırları seçip Ctrl+/ (Mac'te Cmd+/) tuşlarına basmak iki tireyi siler.
-- ② `WHERE` satırını silin: model Ocak ile Şubat'ı birlikte okur.
-- ③ `FROM` satırındaki tablo adının yerine silver modelinin `ref`'ini yazın. Kalıp, `dim_hat.sql` dosyasının `FROM` satırı:
+İstanbul Mobilite Veri Platformu'nun veri ekibindesiniz. Toplu ulaşım planlama ekibi ek seferleri hangi saatlere koyacağına karar verecek ve platformdan tek bir cevap bekliyor: günün en yoğun saati hangisi, o saatte kaç yolculuk yapılıyor? Cevabı yeni bir gold modeli verecek. Verinin hangi modelde durduğunu siz bulacaksınız.
+
+- Dosya: `dbt/models/gold/saatlik_yolculuk.sql`. Dosyada henüz SQL yok; başındaki yorum isteği ve modelin iki kolonunu anlatır: `saat` ve `yolculuk`.
+- Önce saat bilgisinin hangi modelde durduğunu bulun. Modellerin dosyaları `dbt/models` klasöründe; bir modelin kolonlarını dosyasındaki SELECT gösterir.
+- Bulduğunuz modeli `ref` ile okuyun ve yolculukları saate göre toplayın. Tek `ref`'li bir modelin kalıbı:
 
 ```
-from {{ ref('toplu_ulasim') }}
+select <kolon> as <yeni_ad>,
+       sum(<kolon>) as <yeni_ad>
+from {{ ref('<model_adı>') }}
+group by <kolon>
 ```
 
+- Model yalnızca SELECT'tir: `CREATE TABLE` ve sondaki noktalı virgül yazılmaz.
 - Dosyayı kaydedin. Çalıştırma, dbt terminalinde:
 
 ```
-dbt-core run --select fact_hat_gunluk hat_aylik
+dbt-core run --select toplu_ulasim+
 ```
 
+- Model adının sonundaki `+`: bu model ve ondan sonra gelen bütün modeller. Komut silver modelini ve ona bağlı modelleri sırayla kurar, toplam beş model; sizinki de aralarında.
 - Kontrol, DuckDB terminalinde:
 
 ```
 .read oturumlar/05/u5_1_kontrol.sql
 ```
 
-- Fact tablosu 49.877 satır ve 421.347.288 yolculuk taşımalı.
-- Sohbete: kontrolün ikinci sorgusundaki en üst satır.
-- İleri görev: `dbt-core run --select +hat_aylik`. Model adının önündeki `+`: bu model ve okuduğu bütün modeller. Kaç model kuruldu, hangi sırayla?
+- İlk sorgu saat sayısını ve iki toplamı yazar: 24 saat olmalı ve modelinizin toplamı fact tablosununkine eşit çıkmalı. İkinci sorgu en yoğun üç saati yazar.
+- Sohbete: en yoğun saat ve o saatteki yolculuk sayısı.
+- İleri görev: Hafta sonu da en yoğun saat aynı mı? Hafta sonu bilgisini taşıyan modeli bulun, modelinize `JOIN` ile ekleyin ve yolculukları saate ve hafta sonuna göre toplayın. Çalıştırma: `dbt-core run --select saatlik_yolculuk`. Sonuç DuckDB'de: `SELECT * FROM lake.gold.saatlik_yolculuk ORDER BY yolculuk DESC LIMIT 6;`
 
 ## Blok 2 | Artımlı Modeller Ve Statik Analiz
 
@@ -108,26 +116,32 @@ dbt compile --static-analysis strict --project-dir ../oturumlar/05/statik
 
 İki hata çıkar: `hat_toplam.sql` var olmayan bir kolonu okur, `hat_gun_sayisi.sql` tarih kolonunu `sum` ile toplar. İki dosya `oturumlar/05/statik/models` klasöründedir. İki dosyayı düzeltin ve komutu yeniden çalıştırın; son satır `Finished 'compile' successfully` yazar.
 
-**Uygulama 2: trafik modelini artımlı yapmak (15 dakika)**
+**Uygulama 2: gece işi uzuyor (15 dakika)**
+
+Platformun gece işi trafik tablosunu her gece baştan kuruyor; yanıt dosyaları çoğaldıkça iş uzuyor. Platform ekibi modelin her gece yalnızca yeni gelen çekimleri işlemesini istiyor. Rapor ekibinin bir şartı var: API geç gelen ölçümleri ertesi gece yeniden gönderiyor ve aynı ölçüm iki kez sayılmamalı. Modeli artımlı yapacaksınız; kararlar sizin.
 
 - Dosya: `dbt/models/silver/trafik_api.sql`
-- ① `config`'in içine, `partitioned_by` satırının hemen üstüne üç satır yapıştırın. Kalıp:
+- Üç karar verin:
+  - Yeniden gelen bir ölçüm tabloya yeni satır olarak mı eklenmeli, yoksa var olan satırı mı güncellemeli? Buna göre strateji seçilir; stratejiler slayttaki tabloda.
+  - Bir ölçümü hangi iki kolon birlikte tanımlar? Bu iki kolon modelin anahtarıdır.
+  - Her gece hangi kayıtlar okunmalı? Filtre hangi zamana bakmalı: ölçümün zamanına (`DATE_TIME`) mı, kaydın geldiği çekimin zamanına (`_cekim_zamani`) mı?
+- ① `config`'in içine, `partitioned_by` satırının hemen üstüne. Boşluklar kararlarınız:
 
 ```
-    materialized='incremental',
-    unique_key=['DATE_TIME', 'GEOHASH'],
-    incremental_strategy='merge',
+    materialized='___',
+    unique_key=['___', '___'],
+    incremental_strategy='___',
 ```
 
-- ② `WHERE` satırının hemen altına `is_incremental()` bloğunu yapıştırın. Kalıp:
+- ② `WHERE` satırının hemen altına:
 
 ```
 {% if is_incremental() %}
-  and _cekim_zamani > (select max(_cekim_zamani) from {{ this }})
+  and ___ > (select max(___) from {{ this }})
 {% endif %}
 ```
 
-- Dosyayı kaydedin. ③ Üç geceyi dbt terminalinde sırayla çalıştırın:
+- Dosyayı kaydedin. Üç geceyi dbt terminalinde sırayla çalıştırın:
 
 ```
 dbt-core run --select trafik_api --full-refresh --vars '{gece: "2024-02-02T01-10"}'
@@ -141,8 +155,11 @@ dbt-core run --select trafik_api --vars '{gece: "2024-02-04T01-10"}'
 .read oturumlar/05/u5_2_kontrol.sql
 ```
 
-- Sohbete: üçüncü geceden sonraki satır ve snapshot sayısı.
-- İleri görev: üçüncü geceyi bir kez daha çalıştırıp snapshot sayısına bakın. Sonra `dbt-core run --select trafik_api --full-refresh` ile modeli baştan kurup satır sayısını karşılaştırın.
+- İkinci geceden sonra kontrolün son sorgusuna bakın. `sxk3xe` sensörünün 1 Şubat 21.00 ölçümü ilk çekimde 605 araçla geldi, ikinci çekimde 757 olarak düzeltildi. Doğru model bu ölçümü tek satırda, 757 olarak tutar. Sonuç farklıysa kararlarınızı gözden geçirin ve birinci geceden başlayarak yeniden çalıştırın.
+- Üçüncü geceyi bir kez daha çalıştırın: satır sayısı değişmemeli.
+- Sohbete: ikinci geceden sonra o ölçümün satır ve araç sayısı; üçüncü geceden sonra tablonun satır sayısı.
+- Takılırsanız: `append` gelen her kaydı yeni satır olarak ekler, `merge` anahtarı tutan satırı günceller. Geç gelen bir ölçümün ölçüm zamanı eski, çekim zamanı yenidir.
+- İleri görev: `dbt-core run --select trafik_api --full-refresh` ile modeli baştan kurun ve satır sayısını üç gecenin sonucuyla karşılaştırın.
 
 ## Blok 3 | Veri Testleri, Unit Test Ve Model Sözleşmesi
 
@@ -163,36 +180,54 @@ dbt-core test --select dim_hat toplu_ulasim
 
 Son satır `Done. PASS=6 WARN=1 ERROR=0` yazar. WARN, ilçe kolonunun `not_null` testidir: 390.709 satır.
 
-**Uygulama 3: kusur avı (15 dakika)**
+**Uygulama 3: rapor ekibinin iki şikayeti (15 dakika)**
 
-- ① `dbt/models/gold/gold.yml`, fact tablosunun `hat` kolonu: her hat kodu hat boyutunda bulunsun. Kalıp hemen üstte, `gun` kolonunda. Beş satır kopyalanır; `to` ve `field` değişir:
+Rapor ekibi iki kusurun bir daha rapora ulaşmasını istemiyor: aynı trafik ölçümünün iki kez sayılması ve fact tablosunda hat boyutunda olmayan bir hat. Raporlama aracının da bir şartı var: fact tablosunun kolonları ve tipleri sözleşmedeki gibi kalmalı. Üç durumda da pipeline durmalı. Hangi testin hangi kusuru yakaladığına siz karar vereceksiniz.
 
-```
-        data_tests:
-          - relationships:
-              arguments:
-                to: ref('dim_tarih')
-                field: gun
-```
+- Dosyalar: `dbt/models/gold/gold.yml` ve `dbt/models/silver/trafik_api.yml`. Testlerin yeri yorumlarla işaretli.
+- Test türleri:
 
-- ② `dbt/models/silver/trafik_api.yml`: bir ölçümü `DATE_TIME` ve `GEOHASH` birlikte tanımlar. Kalıp, yorumun altına:
+| Test | Neyi yakalar |
+|---|---|
+| `not_null` | Boş değer |
+| `unique` | Aynı değerin iki kez geçmesi |
+| `accepted_values` | Listede olmayan değer |
+| `relationships` | Başka bir modelde karşılığı olmayan değer |
+
+- Kolon düzeyindeki bir testin yazılışı `gold.yml` dosyasında, fact tablosunun `gun` kolonunda. Model düzeyindeki bir test kolonların üstüne yazılır; iki kolonun birlikte tekil olması böyle sınanır:
 
 ```
     data_tests:
-      - unique:
+      - <test_türü>:
           arguments:
-            column_name: "DATE_TIME || '-' || GEOHASH"
+            column_name: "<KOLON1> || '-' || <KOLON2>"
 ```
 
-- ③ `dbt/models/gold/gold.yml`: sözleşmenin iki satırını (`# config:` ve `#   contract: ...`) seçip Ctrl+/ (Mac'te Cmd+/) ile yorumdan çıkarın.
+- ① İki şikayet için birer test yazın.
+- ② Sözleşmeyi açın: `gold.yml` dosyasında fact tablosunun altındaki iki satırı (`# config:` ve `#   contract: ...`) seçip Ctrl+/ (Mac'te Cmd+/) ile yorumdan çıkarın.
 - Dosyaları kaydedin. Çalıştırma, dbt terminalinde:
 
 ```
 dbt-core build --select fact_hat_gunluk trafik_api
 ```
 
-- Build hata verirse hata tablosunu okuyun: hangi kolon, hangi tip, neden. Modeli düzeltin ve build'i yeniden çalıştırın.
-- Sohbete: son build'in son satırındaki PASS, WARN ve ERROR sayıları.
+- Build durursa hata tablosunu okuyun: hangi kolon, hangi tip, neden. Modeli düzeltin ve build'i yeniden çalıştırın.
+- ③ Testiniz gerçekten yakalıyor mu? Kusuru kendiniz yaratın. DuckDB terminalinde fact tablosuna hat boyutunda olmayan bir hat ekleyin:
+
+```
+INSERT INTO lake.gold.fact_hat_gunluk VALUES (DATE '2024-01-15', 'HAYALET', 1, 1);
+```
+
+- dbt terminalinde testi çalıştırın, sonra tabloyu dbt ile yeniden kurup testi bir kez daha çalıştırın:
+
+```
+dbt-core test --select fact_hat_gunluk
+dbt-core run --select fact_hat_gunluk
+dbt-core test --select fact_hat_gunluk
+```
+
+- Sohbete: son build'in PASS, WARN ve ERROR sayıları; yarattığınız kusuru hangi testin yakaladığı.
+- Takılırsanız: hat boyutunda olmayan bir hat, başka bir modelde karşılığı olmayan değerdir. Bir ölçümü iki kolon birlikte tanımlar; bu iki kolonu Uygulama 2'de anahtar yaptınız.
 - İleri görev: fact modelinde bir kolonun adını değiştirip build'i çalıştırın, sözleşmenin hatasını okuyun ve adı geri alın.
 
 ## Blok 4 | Veri Sözleşmesi, Tazelik, Hacim Ve Lineage
@@ -203,9 +238,11 @@ Amaç: tabloyu kullanan ekiple yapılan anlaşmanın maddelerini ölçmek ve bir
 - Tazelik bir kaynağa en son ne zaman veri geldiğini, hacim ne kadar veri geldiğini ölçer.
 - Lineage verinin soy ağacıdır: her tablonun ve her kolonun nereden geldiği. OpenLineage bu bilgiyi her araç için aynı biçimde yazan açık standarttır: her iş başladığında ve bittiğinde bir olay yazar; olay işi, çalıştırmayı ve okunan, yazılan tabloları taşır.
 
-**Uygulama 4: tazelik, hacim ve kolon kökeni (20 dakika)**
+**Uygulama 4: pazartesi sabahı denetim (20 dakika)**
 
-- ① Tazelik. `dbt/models/kaynaklar.yml`, `trafik_dosyalari` kaynağının altındaki yorumun altına. `...` yerlerine sözleşmenin `tazelik` bölümündeki gün sayıları gelir (`veri_sozlesmesi.yml`). Kalıp:
+Pazartesi sabahı rapor ekibi üç soruyla geliyor. Trafik verisi sözleşmedeki süre içinde mi geliyor? Birinci gecenin trafik verisi eksiksiz mi? Denetçi de soruyor: aylık raporda Ocak'ta 34 hattı için yazan 20.609.720 hangi dosyalardan geliyor? Ekip bir de şunu bilmek istiyor: silver'daki yolculuk kuralı değişirse hangi modeller etkilenir?
+
+- ① Tazelik: veri zamanında geliyor mu? `dbt/models/kaynaklar.yml`, `trafik_dosyalari` kaynağının altındaki yorumun altına. `...` yerlerine sözleşmenin `tazelik` bölümündeki gün sayıları gelir (`veri_sozlesmesi.yml`). Kalıp:
 
 ```
           loaded_at_field: last_modified
@@ -226,7 +263,7 @@ dbt-core source freshness
 .read oturumlar/05/u5_4_kontrol.sql
 ```
 
-- ② Hacim. Tabloyu birinci geceye döndürüp hacim testini çalıştırın, sonra kalan iki geceyi alıp testi yeniden çalıştırın. dbt terminalinde, sırayla:
+- ② Hacim: gelmesi gereken verinin tamamı geldi mi? Tabloyu birinci geceye döndürüp hacim testini çalıştırın, sonra kalan iki geceyi alıp testi yeniden çalıştırın. dbt terminalinde, sırayla:
 
 ```
 dbt-core run --select trafik_api --full-refresh --vars '{gece: "2024-02-02T01-10"}'
@@ -235,25 +272,26 @@ dbt-core run --select trafik_api
 dbt-core test --select trafik_saatlik_hacim
 ```
 
-  Bandın dışında kalan saatleri DuckDB terminalinde `u5_4_kontrol.sql` gösterir.
+  Bandın dışında kalan saatleri DuckDB terminalinde `u5_4_kontrol.sql` gösterir. Bu saatler neden eksik? Tazelikle karşılaştırın: veri zamanında gelmiş olabilir ama eksik olabilir.
 
-- ③ Kolonun kaynağı. Bütün projeyi kurup test edin, ardından olayları üretin. dbt terminalinde:
+- ③ Kolonun kaynağı ve etkisi. Bütün projeyi kurup test edin, ardından olayları üretin. dbt terminalinde:
 
 ```
 dbt-core build
 /opt/lab/airflow/bin/python ../lab/lineage.py
 ```
 
-  Dosya gezgininde `oturumlar/05/u5_4_kolon_kokeni.sql` dosyasını açın. Üst kısmı hazırdır. DuckDB terminalinde dosyayı bir kez çalıştırın:
+  Dosya gezgininde `oturumlar/05/u5_4_kolon_kokeni.sql` dosyasını açın. Üst kısmı hazır; en alttaki üç sorguyu siz tamamlayacaksınız. `geriye` bir kolonu kaynağına kadar izler, `ileriye` bir kolon değişirse etkilenenleri bulur. DuckDB terminalinde:
 
 ```
 .read oturumlar/05/u5_4_kolon_kokeni.sql
 ```
 
-  Adım 1'in sonucundaki `kaynak_tablo` ve `kaynak_kolon` değerlerini Adım 2'deki `___` yerlerine yazın, kaydedin ve `.read`'i yeniden çalıştırın. Adım 3'ü ve Adım 4'ü de aynı şekilde, bir önceki adımın sonucuyla doldurun. Adım 4 doldurulana kadar `Table with name ___ does not exist` hatası görünür.
+  Sorgu 1: rapordaki sayının başlangıç noktası, yani tablo ve kolon. Sorgu 2: zincirdeki silver adımı değişirse etkilenen kolonlar. Sorgu 3: zincirin sonundaki bronze tablosunun dosyaları. Her sorgudan sonra dosyayı kaydedip `.read`'i yeniden çalıştırın.
 
-- Sohbete: tazeliğin sonucu, hacim testinin ilk sonucu ve zincirin sonundaki iki dosyanın adı.
-- İleri görev: sözleşmenin `kalite` bölümüne araç sayısı için bir madde ekleyin: araç sayısı sıfırdan küçük olamaz. Maddeyi sınayan bir tekil testi `dbt/tests` klasörüne yazıp çalıştırın.
+- Sohbete: tazeliğin sonucu, birinci gecede eksik çıkan saatler, iki dosyanın adı ve silver kuralı değişirse etkilenen modeller.
+- Takılırsanız: rapordaki sayı `lake.gold.hat_aylik` görünümünün `yolculuk` kolonunda durur. Zincirin silver adımı Sorgu 1'in sonucunda görünür.
+- İleri görev: 20.609.720'yi ham dosyadan yeniden hesaplayın. DuckDB'de Ocak dosyasının (`veri/toplu_ulasim_2024_01.csv.gz`) 34 hattı için `number_of_passage` toplamını alın. Sayı tutmayacak. Farkın nedenini zincirde ve silver modelinde bulun.
 
 ## Sık Görülen Hatalar
 
@@ -265,6 +303,9 @@ dbt-core build
 | `Parser Error: syntax error at or near ")"` | Model dosyası boş ya da kaydedilmedi | SELECT yazılır, Ctrl+S |
 | `Parser Error: syntax error at or near ";"` | Modelin sonunda noktalı virgül var | Noktalı virgül silinir |
 | `Parser Error: syntax error at or near "{"` | `ref` tek süslü parantezle yazıldı | `{{ ref('toplu_ulasim') }}` |
+| `Binder Error: Referenced column "transition_hour" not found in FROM clause!` | Okunan modelde saat kolonu yok; mesajın altındaki `Candidate bindings` o modelin bir kolonunu önerir | Saat bilgisini taşıyan model bulunur |
+| `Binder Error: column "transition_hour" must appear in the GROUP BY clause` | `GROUP BY` satırı yok ya da saat orada değil | Saat kolonu `GROUP BY`'a yazılır |
+| `Catalog Error: Table with name toplu_ulasim does not exist!` | Model adı `ref` olmadan yazıldı | `{{ ref('toplu_ulasim') }}` |
 | `expected token ',', got ...` | `config` satırlarından birinin sonunda virgül yok | Virgül eklenir |
 | `Invalid value for '--vars': ... is not valid YAML` | Tırnaklar karıştı | Komut bu dosyadan kopyalanır |
 | `Parsing Error ... Syntax error near line ...` | YAML girintisi bozuk | Satır, üstündeki kardeş satırla aynı hizaya getirilir; iki boşluk bir seviye |

@@ -1,24 +1,7 @@
--- Uygulama 1: fact tablosu dbt modeli olarak.
--- Geçen pazartesi bu tabloyu iki ifadeyle kurduk: Ocak için CREATE TABLE, Şubat için INSERT.
---
---   CREATE TABLE lake.gold.fact_hat_gunluk AS
---   SELECT transition_date AS gun, line_name AS hat,
---          sum(number_of_passage) AS yolculuk,
---          sum(number_of_passenger) AS yolcu
---   FROM lake.silver.toplu_ulasim
---   WHERE transition_date < DATE '2024-02-01'
---   GROUP BY transition_date, line_name;
---
---   INSERT INTO lake.gold.fact_hat_gunluk
---   SELECT transition_date, line_name, sum(number_of_passage), sum(number_of_passenger)
---   FROM lake.silver.toplu_ulasim
---   WHERE transition_date >= DATE '2024-02-01'
---   GROUP BY transition_date, line_name;
---
--- Bir dbt modeli tek bir SELECT'tir; tabloyu dbt kurar. Üç adım:
--- ① CREATE TABLE'daki SELECT'i, SELECT satırından GROUP BY satırına kadar, bu dosyanın sonuna kopyalayın.
---    Satır başlarındaki iki tireyi ve GROUP BY satırının sonundaki noktalı virgülü silin.
--- ② WHERE satırını silin: model Ocak ile Şubat'ı birlikte okur.
--- ③ FROM satırındaki tablo adını silin, yerine silver modelinin ref'ini yazın.
---    Kalıp: aynı klasördeki dim_hat.sql dosyasının FROM satırı.
--- Kaydedin (Ctrl+S). Çalıştırma, dbt terminalinde: dbt-core run --select fact_hat_gunluk hat_aylik
+-- Günlük hat tablosu: her gün ve her hat için bir satır.
+-- Geçen pazartesi bu tablo iki ifadeyle kurulmuştu: Ocak için CREATE TABLE, Şubat için INSERT. Model tek bir SELECT.
+SELECT transition_date AS gun, line_name AS hat,
+       sum(number_of_passage) AS yolculuk,
+       sum(number_of_passenger) AS yolcu
+FROM {{ ref('toplu_ulasim') }}
+GROUP BY transition_date, line_name

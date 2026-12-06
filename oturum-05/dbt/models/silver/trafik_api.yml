@@ -2,4 +2,4 @@ version: 2
 
 models:
   - name: trafik_api
-    # Uygulama 3 ②: DATE_TIME ve GEOHASH birleşimi tekil olsun
+    # Uygulama 3, rapor ekibinin şikayeti: aynı ölçüm iki kez sayılıyor. Bu kusuru yakalayan testi buraya yazın

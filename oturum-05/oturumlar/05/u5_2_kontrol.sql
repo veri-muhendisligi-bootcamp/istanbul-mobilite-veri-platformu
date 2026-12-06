@@ -10,3 +10,8 @@ SELECT DATE_TIME::DATE AS gun, _cekim_zamani, count(*) AS satir
 FROM lake.silver.trafik_api
 GROUP BY ALL
 ORDER BY ALL;
+
+-- Geç gelen ölçüm: sxk3xe sensörünün 1 Şubat 21.00 ölçümü. İlk çekimde 605 araç, ikinci çekimde 757.
+SELECT DATE_TIME, GEOHASH, NUMBER_OF_VEHICLES AS arac, _cekim_zamani
+FROM lake.silver.trafik_api
+WHERE GEOHASH = 'sxk3xe' AND DATE_TIME = TIMESTAMP '2024-02-01 21:00:00';
