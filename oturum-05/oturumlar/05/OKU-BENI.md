@@ -19,7 +19,7 @@ Uygulamayı bitiremezseniz: çözüm slaytından sonra eğitmen çözümü sohbe
 
 - Yeni terminal, terminal panelinin sağ üstündeki `+` işaretiyle açılır. Terminaller panelin sağındaki listede durur.
 - dbt komutları yalnızca `dbt` klasöründe çalışır. `make` ve `bash` komutları depo kökünde çalışır: dbt terminalinde önce `cd ..` yazılır.
-- Komut tireyle yazılır: `dbt-core`. Tiresiz `dbt` dbt'nin yeni sürümüdür ve yalnızca Blok 2'deki statik analiz denemesinde kullanılır.
+- Komut tireyle yazılır: `dbt-core`. Tiresiz `dbt` dbt'nin yeni sürümüdür ve yalnızca Blok 2'deki statik analiz denemesinde kullanılır. Lab'da iki sürüm kurulu olduğu için komutun adı tirelidir; işyerinde tek bir dbt kurulu olur ve komutlar `dbt run`, `dbt test`, `dbt build` diye yazılır.
 - Codespace durup yeniden açıldıysa terminaller depo kökünde açılır: dbt terminalinde yeniden `cd dbt`, DuckDB terminalinde yeniden `make sql`.
 
 ## Hazırlık
@@ -84,7 +84,7 @@ group by <kolon>
 dbt-core run --select toplu_ulasim+
 ```
 
-- Model adının sonundaki `+`: bu model ve ondan sonra gelen bütün modeller. Komut silver modelini ve ona bağlı modelleri sırayla kurar, toplam beş model; sizinki de aralarında.
+- Model adının sonundaki `+`: bu model ve ondan sonra gelen bütün modeller. Komut silver modelini ve ona bağlı modelleri sırayla kurar, toplam beş model; sizinki de aralarında. Yalnızca kendi modelinizi kurmak için `--select saatlik_yolculuk` da yeterdi; artı işaretiyle dbt'nin yeni modelinizi zincirde silver'dan sonra kendisi sıraladığını görürsünüz.
 - Kontrol, DuckDB terminalinde:
 
 ```
@@ -113,6 +113,8 @@ dbt terminalinde, tiresiz `dbt` ile:
 ```
 dbt compile --static-analysis strict --project-dir ../oturumlar/05/statik
 ```
+
+`compile` modelleri SQL'e çevirir ama çalıştırmaz. `--static-analysis strict` en sıkı denetim düzeyidir: varsayılan düzeyde bazı kolon hataları ancak model çalışınca görünür. `--project-dir` denetlenecek projenin klasörüdür.
 
 İki hata çıkar: `hat_toplam.sql` var olmayan bir kolonu okur, `hat_gun_sayisi.sql` tarih kolonunu `sum` ile toplar. İki dosya `oturumlar/05/statik/models` klasöründedir. İki dosyayı düzeltin ve komutu yeniden çalıştırın; son satır `Finished 'compile' successfully` yazar.
 
@@ -209,6 +211,7 @@ dbt-core test --select fact_hat_gunluk
 INSERT INTO lake.gold.fact_hat_gunluk VALUES (DATE '2024-01-15', 'HAYALET', 1, 1);
 ```
 
+- Dört değer fact tablosunun dört kolonudur: gün, hat, yolculuk ve yolcu. İşyerinde gold tablosuna elle satır eklenmez; testlerin sınaması geliştirme ortamında yapılır. Burada kusuru, testin çalıştığını görmek için siz yaratıyorsunuz.
 - dbt terminalinde testi yeniden çalıştırın. Testiniz doğruysa HAYALET hattını yakalar.
 - Sohbete: HAYALET'ten sonra testin sonucu.
 - Takılırsanız: hat boyutu `dim_hat` modelidir; hat adları o modelin `hat` kolonunda durur.
@@ -222,35 +225,42 @@ Amaç: tabloyu kullanan ekiple yapılan anlaşmanın maddelerini ölçmek ve bir
 - Tazelik bir kaynağa en son ne zaman veri geldiğini, hacim ne kadar veri geldiğini ölçer.
 - Lineage verinin soy ağacıdır: her tablonun ve her kolonun nereden geldiği. OpenLineage bu bilgiyi her araç için aynı biçimde yazan açık standarttır: her iş başladığında ve bittiğinde bir olay yazar; olay işi, çalıştırmayı ve okunan, yazılan tabloları taşır.
 
-**Uygulama 4: denetçinin sorusu (15 dakika)**
+**Olayları üretmek: eğitmenle birlikte**
 
-Aylık raporda 34 hattı için Ocak'ta 20.609.720 yolculuk yazıyor. Denetçi bu sayının hangi tablolardan ve kolonlardan geçerek geldiğini soruyor. Cevabı OpenLineage olaylarından bulacaksınız. Bu uygulamada hiçbir dosya açmanız gerekmiyor.
-
-- ① dbt terminalinde projeyi kurun ve olayları yazın. Build bir dakika kadar sürer:
+dbt terminalinde iki komut çalışır:
 
 ```
 dbt-core build
-/opt/lab/airflow/bin/python ../lab/lineage.py
+python ../lab/lineage.py
 ```
 
-- ② DuckDB terminalinde kolon kökeni dosyasını çalıştırın. Dosya olayları okur, tablo düzeyindeki lineage'ı gösterir ve `geriye` aracını kurar:
+- `dbt-core build` projeyi baştan kurar ve testleri çalıştırır. dbt her komuttan sonra `target` klasörüne bir kayıt bırakır: hangi model çalıştı, hangi tabloları okudu, hangi tabloyu yazdı. Olaylar bu kayıttan üretilir; kayıt bütün projeyi anlatsın diye proje baştan kurulur. Build bir dakika kadar sürer.
+- `python ../lab/lineage.py` lab için yazılmış bir betiği çalıştırır. Betik dbt'nin kaydını OpenLineage olaylarına çevirir ve `target/openlineage.json` dosyasına yazar. Son satırda kaç olay yazıldığı görünür: `26 OpenLineage olayı yazıldı`.
+- İşyerinde bu iki komutun yerine tek komut yazılır: `dbt-ol build`. OpenLineage'in dbt aracı projeyi kurar ve olayları Marquez gibi bir sunucuya gönderir. Lab'da böyle bir sunucu olmadığı için olaylar dosyaya yazılır.
+
+**Uygulama 4: denetçinin sorusu (15 dakika)**
+
+Aylık raporda 34 hattı için Ocak'ta 20.609.720 yolculuk yazıyor. Denetçi bu sayının hangi tablolardan ve kolonlardan geçerek geldiğini soruyor. Cevabı OpenLineage olaylarından bulacaksınız. Bu uygulamada yalnızca DuckDB terminalini kullanacaksınız.
+
+- ① Kolon kökeni dosyasını çalıştırın. Dosya olayları `kolon_kokeni` tablosuna çevirir: her satırda bir tablonun bir kolonu ve o kolonun geldiği tablo ile kolon durur. Dosya sonunda bir örnek gösterir: hat boyutunun `guzergah` kolonu silver'ın `line` kolonundan gelir.
 
 ```
 .read oturumlar/05/u5_4_kolon_kokeni.sql
 ```
 
-- ③ Başlangıç noktasını bulun: rapordaki sayı hangi tablonun hangi kolonunda duruyor? Boşlukları doldurup sorguyu DuckDB terminalinde çalıştırın ve çıkan zinciri okuyun:
+- ② Başlangıç noktasını bulun: rapordaki sayı hangi tablonun hangi kolonunda duruyor? Boşlukları doldurup sorguyu çalıştırın. Tablo adı örnekteki gibi tam yazılır: `lake.gold.dim_hat`.
 
 ```
-SELECT * FROM geriye('___', '___');
+SELECT * FROM kolon_kokeni WHERE tablo = '___' AND kolon = '___';
 ```
 
+- ③ Sonuçtaki `kaynak_tablo` ve `kaynak_kolon` bir adım gerideki kaynağı gösterir. Onları sorguya yazıp yeniden çalıştırın ve sonuç boş gelene kadar devam edin. Yukarı ok tuşu son sorguyu geri getirir; yalnızca adlar değişir.
 - Sohbete: zincirin en altındaki tablo ve kolonlar.
 - Takılırsanız: aylık rapor `lake.gold.hat_aylik` görünümünü okur; sayı o görünümün `yolculuk` kolonunda durur.
-- İleri görev: silver'daki yolculuk kolonunun kuralı değişirse hangi modeller etkilenir? Sorguya zincirdeki silver adımının tablo ve kolon adını yazın:
+- İleri görev: silver'daki yolculuk kolonunun kuralı değişirse hangi kolonlar etkilenir? Aynı sorguyu ters yönde yazın: zincirdeki silver adımının tablo ve kolon adı bu kez `kaynak_tablo` ve `kaynak_kolon` koşuluna yazılır. Sonuç boş gelene kadar aynı şekilde devam edin.
 
 ```
-SELECT * FROM ileriye('___', '___');
+SELECT * FROM kolon_kokeni WHERE kaynak_tablo = '___' AND kaynak_kolon = '___';
 ```
 
 ## Sık Görülen Hatalar
@@ -270,6 +280,9 @@ SELECT * FROM ileriye('___', '___');
 | `Invalid value for '--vars': ... is not valid YAML` | Tırnaklar karıştı | Komut bu dosyadan kopyalanır |
 | `Parsing Error ... Syntax error near line ...` | YAML girintisi bozuk | Satır, üstündeki kardeş satırla aynı hizaya getirilir; iki boşluk bir seviye |
 | `This model has an enforced contract that failed` | Model sözleşmeye uymuyor | Hata tablosundaki kolon ve tip düzeltilir |
+| `IO Error: No files found that match the pattern "dbt/target/openlineage.json"` | Olaylar yazılmadı | dbt terminalinde `dbt-core build` ve `python ../lab/lineage.py` çalışır, ardından `.read` yeniden çalışır |
+| `Catalog Error: Table with name kolon_kokeni does not exist!` | Kolon kökeni dosyası çalışmadı | Önce `.read oturumlar/05/u5_4_kolon_kokeni.sql` |
+| Sorgu `0 rows` yazıyor | Tablo adı kısa yazıldı ya da zincirin sonuna gelindi | Tablo adı `lake.` ile başlar: `lake.gold.dim_hat`. Ad doğruysa zincirin sonuna gelinmiştir |
 
 ## Kapanış
 
