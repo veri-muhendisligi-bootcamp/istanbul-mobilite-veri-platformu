@@ -20,4 +20,8 @@ sources:
       - name: trafik_dosyalari
         config:
           external_location: "read_blob('../veri/api/trafik_*_subat/*.json')"
-          # Uygulama 4 ①: kaynak tazeliğinin ayarları bu satırın altına yazılır.
+          # Kaynak tazeliği: eşikler veri sözleşmesinden (oturumlar/05/veri_sozlesmesi.yml).
+          loaded_at_field: last_modified
+          freshness:
+            warn_after: {count: 1, period: day}
+            error_after: {count: 7, period: day}

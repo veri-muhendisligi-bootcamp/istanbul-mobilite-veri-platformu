@@ -141,25 +141,27 @@ Platformun gece işi trafik tablosunu her gece baştan kuruyor; yanıt dosyalar�
 {% endif %}
 ```
 
-- Dosyayı kaydedin. Üç geceyi dbt terminalinde sırayla çalıştırın:
+- Dosyayı kaydedin. İlk iki geceyi dbt terminalinde çalıştırın:
 
 ```
 dbt-core run --select trafik_api --full-refresh --vars '{gece: "2024-02-02T01-10"}'
 dbt-core run --select trafik_api --vars '{gece: "2024-02-03T01-10"}'
-dbt-core run --select trafik_api --vars '{gece: "2024-02-04T01-10"}'
 ```
 
-- Kontrol, her geceden sonra DuckDB terminalinde:
+- DuckDB terminalinde kontrolü çalıştırın:
 
 ```
 .read oturumlar/05/u5_2_kontrol.sql
 ```
 
-- İkinci geceden sonra kontrolün son sorgusuna bakın. `sxk3xe` sensörünün 1 Şubat 21.00 ölçümü ilk çekimde 605 araçla geldi, ikinci çekimde 757 olarak düzeltildi. Doğru model bu ölçümü tek satırda, 757 olarak tutar. Sonuç farklıysa kararlarınızı gözden geçirin ve birinci geceden başlayarak yeniden çalıştırın.
-- Üçüncü geceyi bir kez daha çalıştırın: satır sayısı değişmemeli.
-- Sohbete: ikinci geceden sonra o ölçümün satır ve araç sayısı; üçüncü geceden sonra tablonun satır sayısı.
+- Kontrolün son sorgusuna bakın. `sxk3xe` sensörünün 1 Şubat 21.00 ölçümü ilk çekimde 605 araçla geldi, ikinci çekimde 757 olarak düzeltildi. Doğru model bu ölçümü tek satırda, 757 olarak tutar. Sonuç farklıysa kararlarınızı gözden geçirin ve iki geceyi yeniden çalıştırın.
+- Sohbete: o ölçümün satır ve araç sayısı.
 - Takılırsanız: `append` gelen her kaydı yeni satır olarak ekler, `merge` anahtarı tutan satırı günceller. Geç gelen bir ölçümün ölçüm zamanı eski, çekim zamanı yenidir.
-- İleri görev: `dbt-core run --select trafik_api --full-refresh` ile modeli baştan kurun ve satır sayısını üç gecenin sonucuyla karşılaştırın.
+- İleri görev: üçüncü geceyi iki kez çalıştırın ve her seferinde kontrole bakın. İkinci çalıştırmada satır sayısı değişmemeli:
+
+```
+dbt-core run --select trafik_api --vars '{gece: "2024-02-04T01-10"}'
+```
 
 ## Blok 3 | Veri Testleri, Unit Test Ve Model Sözleşmesi
 
@@ -220,60 +222,36 @@ Amaç: tabloyu kullanan ekiple yapılan anlaşmanın maddelerini ölçmek ve bir
 - Tazelik bir kaynağa en son ne zaman veri geldiğini, hacim ne kadar veri geldiğini ölçer.
 - Lineage verinin soy ağacıdır: her tablonun ve her kolonun nereden geldiği. OpenLineage bu bilgiyi her araç için aynı biçimde yazan açık standarttır: her iş başladığında ve bittiğinde bir olay yazar; olay işi, çalıştırmayı ve okunan, yazılan tabloları taşır.
 
-**Uygulama 4: pazartesi sabahı denetim (20 dakika)**
+**Uygulama 4: denetçinin sorusu (15 dakika)**
 
-Pazartesi sabahı rapor ekibi ve bir denetçi dört soruyla geliyor. Trafik verisi sözleşmedeki süre içinde mi geliyor? Birinci gecenin trafik verisi eksiksiz mi? Denetçinin sorusu şu: aylık raporda Ocak'ta 34 hattı için yazan 20.609.720 hangi dosyalardan geliyor? Son soru: silver'daki yolculuk kuralı değişirse hangi modeller etkilenir?
+Aylık raporda 34 hattı için Ocak'ta 20.609.720 yolculuk yazıyor. Denetçi bu sayının hangi tablolardan ve kolonlardan geçerek geldiğini soruyor. Cevabı OpenLineage olaylarından bulacaksınız. Bu uygulamada hiçbir dosya açmanız gerekmiyor.
 
-- ① Tazelik: veri zamanında geliyor mu? `dbt/models/kaynaklar.yml`, `trafik_dosyalari` kaynağının altındaki yorumun altına. `...` yerlerine sözleşmenin `tazelik` bölümündeki gün sayıları gelir (`veri_sozlesmesi.yml`). Kalıp:
-
-```
-          loaded_at_field: last_modified
-          freshness:
-            warn_after: {count: ..., period: day}
-            error_after: {count: ..., period: day}
-```
-
-  Çalıştırma, dbt terminalinde:
-
-```
-dbt-core source freshness
-```
-
-  Kontrol, DuckDB terminalinde:
-
-```
-.read oturumlar/05/u5_4_kontrol.sql
-```
-
-- ② Hacim: gelmesi gereken verinin tamamı geldi mi? Tabloyu birinci geceye döndürüp hacim testini çalıştırın, sonra kalan iki geceyi alıp testi yeniden çalıştırın. dbt terminalinde, sırayla:
-
-```
-dbt-core run --select trafik_api --full-refresh --vars '{gece: "2024-02-02T01-10"}'
-dbt-core test --select trafik_saatlik_hacim
-dbt-core run --select trafik_api
-dbt-core test --select trafik_saatlik_hacim
-```
-
-  Bandın dışında kalan saatleri DuckDB terminalinde `u5_4_kontrol.sql` gösterir. Bu saatler neden eksik? Tazelikle karşılaştırın: veri zamanında gelmiş olabilir ama eksik olabilir.
-
-- ③ Kolonun kaynağı ve etkisi. Bütün projeyi kurup test edin, ardından olayları üretin. dbt terminalinde:
+- ① dbt terminalinde projeyi kurun ve olayları yazın. Build bir dakika kadar sürer:
 
 ```
 dbt-core build
 /opt/lab/airflow/bin/python ../lab/lineage.py
 ```
 
-  Dosya gezgininde `oturumlar/05/u5_4_kolon_kokeni.sql` dosyasını açın. Üst kısmı hazır; en alttaki üç sorguyu siz tamamlayacaksınız. `geriye` bir kolonu kaynağına kadar izler, `ileriye` bir kolon değişirse etkilenenleri bulur. DuckDB terminalinde:
+- ② DuckDB terminalinde kolon kökeni dosyasını çalıştırın. Dosya olayları okur, tablo düzeyindeki lineage'ı gösterir ve `geriye` aracını kurar:
 
 ```
 .read oturumlar/05/u5_4_kolon_kokeni.sql
 ```
 
-  Sorgu 1: rapordaki sayının başlangıç noktası, yani tablo ve kolon. Sorgu 2: zincirdeki silver adımı değişirse etkilenen kolonlar. Sorgu 3: zincirin sonundaki bronze tablosunun dosyaları. Her sorgudan sonra dosyayı kaydedip `.read`'i yeniden çalıştırın.
+- ③ Başlangıç noktasını bulun: rapordaki sayı hangi tablonun hangi kolonunda duruyor? Boşlukları doldurup sorguyu DuckDB terminalinde çalıştırın ve çıkan zinciri okuyun:
 
-- Sohbete: tazeliğin sonucu, birinci gecede eksik çıkan saatler, iki dosyanın adı ve silver kuralı değişirse etkilenen modeller.
-- Takılırsanız: rapordaki sayı `lake.gold.hat_aylik` görünümünün `yolculuk` kolonunda durur. Zincirin silver adımı Sorgu 1'in sonucunda görünür.
-- İleri görev: 20.609.720'yi ham dosyadan yeniden hesaplayın. DuckDB'de Ocak dosyasının (`veri/toplu_ulasim_2024_01.csv.gz`) 34 hattı için `number_of_passage` toplamını alın. Sayı tutmayacak. Farkın nedenini zincirde ve silver modelinde bulun.
+```
+SELECT * FROM geriye('___', '___');
+```
+
+- Sohbete: zincirin en altındaki tablo ve kolonlar.
+- Takılırsanız: aylık rapor `lake.gold.hat_aylik` görünümünü okur; sayı o görünümün `yolculuk` kolonunda durur.
+- İleri görev: silver'daki yolculuk kolonunun kuralı değişirse hangi modeller etkilenir? Sorguya zincirdeki silver adımının tablo ve kolon adını yazın:
+
+```
+SELECT * FROM ileriye('___', '___');
+```
 
 ## Sık Görülen Hatalar
 
