@@ -22,6 +22,10 @@ from zoneinfo import ZoneInfo
 
 KOK = Path(__file__).resolve().parents[2]
 TR = ZoneInfo("Europe/Istanbul")
+# Codespace UTC saatiyle çalışır. Spark'tan dönen zamanları Python yerel saatle açar; yerel saat İstanbul
+# yapılır ki pencereler 05.00 değil 08.00 diye görünsün. Spark'ın kendi saat dilimi de aşağıda İstanbul.
+os.environ["TZ"] = "Europe/Istanbul"
+time.tzset()
 PARTI_BOYU = 3000          # bir partide okunacak en fazla olay
 
 
@@ -112,7 +116,7 @@ def tablo_yaz(basliklar, satirlar):
 
 def bicim(deger):
     if isinstance(deger, datetime):
-        return deger.strftime("%Y-%m-%d %H:%M")
+        return deger.astimezone(TR).strftime("%Y-%m-%d %H:%M")
     if isinstance(deger, int):
         return f"{deger:,}".replace(",", ".")
     return "" if deger is None else str(deger)

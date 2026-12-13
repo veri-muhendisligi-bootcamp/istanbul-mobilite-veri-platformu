@@ -21,7 +21,7 @@ import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from confluent_kafka import Consumer, KafkaException, Producer, TopicPartition
+from confluent_kafka import Consumer, KafkaError, KafkaException, Producer, TopicPartition
 from confluent_kafka.admin import AdminClient, NewTopic
 
 SUNUCU = "localhost:9092"
@@ -38,6 +38,50 @@ TEKRAR_TURNIKE = "SISLI-3"
 TEKRAR_BAS, TEKRAR_SON = GUN + timedelta(minutes=6), GUN + timedelta(minutes=9)
 
 BEKLENEN = {"sabah": 21153, "devam": 7660}
+
+# Kafka yeni açıldığında, bağlantı yeni kurulurken ya da tüketici grubu yeniden dengelenirken düşebilen
+# istekler; bunlar yeniden denenir
+GECICI = {KafkaError._DESTROY_BROKER, KafkaError._TRANSPORT, KafkaError._TIMED_OUT, KafkaError._ALL_BROKERS_DOWN,
+          KafkaError._RESOLVE, KafkaError._WAIT_COORD, KafkaError.LEADER_NOT_AVAILABLE,
+          KafkaError.NOT_LEADER_FOR_PARTITION, KafkaError.COORDINATOR_NOT_AVAILABLE, KafkaError.NOT_COORDINATOR,
+          KafkaError.COORDINATOR_LOAD_IN_PROGRESS, KafkaError.REBALANCE_IN_PROGRESS}
+
+
+def ayar(**ek):
+    """Bütün Kafka istemcilerinin ortak ayarları.
+
+    localhost hem IPv4 (127.0.0.1) hem IPv6 (::1) adresine çözülebilir; lab'daki Kafka yalnızca IPv4'te
+    dinler. broker.address.family=v4 istemciyi doğrudan IPv4'e gönderir. log_level=2 kütüphanenin bağlantı
+    denemelerini ekrana yazmasını engeller; gerçek bir hata bu betiğin mesajıyla bir kez yazılır."""
+    a = {"bootstrap.servers": SUNUCU, "broker.address.family": "v4", "log_level": 2}
+    a.update(ek)
+    return a
+
+
+def tekrarla(islem, *args, **kwargs):
+    """İşlemi geçici bir Kafka hatasında 30 saniye boyunca yeniden dener; geçici olmayan hata hemen yükselir."""
+    son = time.time() + 30
+    while True:
+        try:
+            return islem(*args, **kwargs)
+        except KafkaException as e:
+            if e.args[0].code() not in GECICI or time.time() > son:
+                raise
+            time.sleep(1)
+
+
+def kafka_bekle():
+    """Kafka metadata isteğine cevap verene kadar bekler, en fazla 60 saniye."""
+    yonetici = AdminClient(ayar())
+    son = time.time() + 60
+    while True:
+        try:
+            yonetici.list_topics(timeout=5)
+            return
+        except KafkaException:
+            if time.time() > son:
+                raise
+            time.sleep(1)
 
 
 def sayi(n):
@@ -107,19 +151,18 @@ def deger(o):
 
 def uretici():
     # murmur2: Kafka'nın Java araçlarıyla aynı anahtar aynı partition'a gider
-    return Producer({"bootstrap.servers": SUNUCU, "partitioner": "murmur2_random",
-                     "linger.ms": 20, "log_level": 2})
+    return Producer(ayar(**{"partitioner": "murmur2_random", "linger.ms": 20}))
 
 
 def topic_kur(ad, partition=3, sifirla=False):
-    yonetici = AdminClient({"bootstrap.servers": SUNUCU})
-    var = ad in yonetici.list_topics(timeout=10).topics
+    yonetici = AdminClient(ayar())
+    var = ad in tekrarla(yonetici.list_topics, timeout=10).topics
     if var and not sifirla:
         return
     if var:
         yonetici.delete_topics([ad])[ad].result()
         for _ in range(50):
-            if ad not in yonetici.list_topics(timeout=10).topics:
+            if ad not in tekrarla(yonetici.list_topics, timeout=10).topics:
                 break
             time.sleep(0.2)
     # retention.ms=-1: olaylar süre dolunca silinmez; geçmiş tarihli olaylar da saklanır
@@ -135,14 +178,14 @@ def topic_kur(ad, partition=3, sifirla=False):
 
 
 def olay_sayisi(ad):
-    t = Consumer({"bootstrap.servers": SUNUCU, "group.id": "sayac", "log_level": 2})
-    meta = t.list_topics(ad, timeout=10).topics.get(ad)
+    t = Consumer(ayar(**{"group.id": "sayac"}))
+    meta = tekrarla(t.list_topics, ad, timeout=10).topics.get(ad)
     if meta is None or meta.error is not None:
         t.close()
         return None
     toplam = 0
     for p in meta.partitions:
-        alt, ust = t.get_watermark_offsets(TopicPartition(ad, p), timeout=10)
+        alt, ust = tekrarla(t.get_watermark_offsets, TopicPartition(ad, p), timeout=10)
         toplam += ust - alt
     t.close()
     return toplam
@@ -170,17 +213,16 @@ def yaz_ornek(anahtar):
 
 
 def oku():
-    t = Consumer({"bootstrap.servers": SUNUCU, "group.id": "operasyon", "log_level": 2,
-                  "auto.offset.reset": "earliest", "enable.auto.commit": False})
-    meta = t.list_topics("deneme", timeout=10).topics.get("deneme")
+    t = Consumer(ayar(**{"group.id": "operasyon", "auto.offset.reset": "earliest", "enable.auto.commit": False}))
+    meta = tekrarla(t.list_topics, "deneme", timeout=10).topics.get("deneme")
     if meta is None or meta.error is not None:
         t.close()
         sys.exit("deneme topic'i yok. Önce bash oturumlar/07/olay.sh yaz çalıştırın.")
     parcalar = [TopicPartition("deneme", p) for p in sorted(meta.partitions)]
     # Grubun kaldığı yer (commit edilmiş offset) ile topic'in sonu arasındaki olaylar okunacak
     bekleyen = 0
-    for tp in t.committed(parcalar, timeout=10):
-        alt, ust = t.get_watermark_offsets(tp, timeout=10)
+    for tp in tekrarla(t.committed, parcalar, timeout=10):
+        alt, ust = tekrarla(t.get_watermark_offsets, tp, timeout=10)
         bekleyen += ust - (tp.offset if tp.offset >= 0 else alt)
     if bekleyen == 0:
         t.close()
@@ -193,7 +235,7 @@ def oku():
         m = t.poll(0.5)
         if m is not None and not m.error():
             okunan.append(m)
-    t.commit(asynchronous=False)
+    tekrarla(t.commit, asynchronous=False)
     t.close()
     print(f"operasyon grubu {len(okunan)} olay okudu ve kaldığı yeri kaydetti.")
     print(f"{'partition':>9} {'offset':>7} {'anahtar':<9} {'durak':<9} {'zaman':<9}")
@@ -242,8 +284,8 @@ def durum():
 
 def sifirla():
     """deneme topic'ini ve operasyon grubunu siler, turnike topic'ini 08.00-08.30 haline getirir."""
-    yonetici = AdminClient({"bootstrap.servers": SUNUCU})
-    if "deneme" in yonetici.list_topics(timeout=10).topics:
+    yonetici = AdminClient(ayar())
+    if "deneme" in tekrarla(yonetici.list_topics, timeout=10).topics:
         yonetici.delete_topics(["deneme"])["deneme"].result()
     try:
         yonetici.delete_consumer_groups(["operasyon"])["operasyon"].result()
@@ -257,6 +299,7 @@ def sifirla():
 if __name__ == "__main__":
     komut = sys.argv[1] if len(sys.argv) > 1 else ""
     try:
+        kafka_bekle()
         if komut == "yaz":
             anahtar = sys.argv[2] if len(sys.argv) > 2 else "durak"
             if anahtar not in ("durak", "hat"):
