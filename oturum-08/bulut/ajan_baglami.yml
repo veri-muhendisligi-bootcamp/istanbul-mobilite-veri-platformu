@@ -1,0 +1,31 @@
+# Ödev Adım 2 | AI ajanının bağlamı
+# Ajan soruyu cevaplamadan önce bu dosyayı okur ve hangi tabloyu, hangi kolonu kullanacağını buradan seçer.
+# Her açıklamayı tırnak içinde, bir cümleyle yazın: kolon neyi tutuyor, nasıl hesaplanıyor.
+# Dosyada yalnızca ajanın okuyabildiği gold tabloları yer alır.
+
+metrikler:
+  gecis: ""
+
+tablolar:
+  lake.gold.durak_yogunluk:
+    aciklama: ""
+    kolonlar:
+      hat: ""
+      durak: ""
+      pencere: ""
+      gecis: ""
+
+  lake.gold.durak_kart_turu:
+    aciklama: ""
+    kolonlar:
+      durak: ""
+      kart_turu: ""
+      gecis: ""
+
+  lake.gold.durak_kart_turu_5dk:
+    aciklama: ""
+    kolonlar:
+      durak: ""
+      pencere: ""
+      kart_turu: ""
+      gecis: ""
