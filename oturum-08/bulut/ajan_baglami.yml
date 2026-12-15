@@ -1,7 +1,7 @@
-# Ödev Adım 2 | AI ajanının bağlamı
+# Ödev Adım 2 | AI Ajanının Bağlamı
 # Ajan soruyu cevaplamadan önce bu dosyayı okur ve hangi tabloyu, hangi kolonu kullanacağını buradan seçer.
 # Her açıklamayı tırnak içinde, bir cümleyle yazın: kolon neyi tutuyor, nasıl hesaplanıyor.
-# Dosyada yalnızca ajanın okuyabildiği gold tabloları yer alır.
+# Dosyada bu oturumun üç gold tablosu yer alır; bronze ve silver tabloları bağlama konmaz.
 
 metrikler:
   gecis: ""

@@ -2,7 +2,7 @@
 
 Kullanım: make odev-kontrol N=08
 Betik ödev dosyasını, 5 dakikalık kart türü tablosunu ve ajanın bağlam dosyasını sınar; ardından tabloyu AI ajanının
-kimliğiyle okur. Bütün adımlar TAMAM olduğunda altı haneli kanıt kodunu yazar. Kanıt kodu ve depo bağlantısı
+kimliğiyle okur. Bütün adımlar TAMAM olduğunda altı karakterlik kanıt kodunu yazar. Kanıt kodu ve depo bağlantısı
 Airtable'a yüklenir.
 """
 import hashlib

@@ -1,4 +1,4 @@
--- Uygulama 3 | Kart türüne göre durak yoğunluğu, kişisel veri olmadan
+-- Uygulama 3 | Kart Türüne Göre Durak Yoğunluğu
 -- Çalıştırmak için DuckDB terminalinde: .read bulut/u8_3_kart_turu.sql
 -- Analiz ekibi sabah 08.00-08.30 arasında her durakta hangi kart türüyle kaç geçiş olduğunu istiyor. Tablo gold
 -- katmanına yazılıyor; AI ajanı da bu katmanı okuyor. Tabloda kişisel veri olmamalı.

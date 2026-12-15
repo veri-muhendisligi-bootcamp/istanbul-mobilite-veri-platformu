@@ -1,11 +1,11 @@
--- Uygulama 2 | Projenin aylık faturası
+-- Uygulama 2 | Projenin Aylık Faturası
 -- Çalıştırmak için DuckDB terminalinde: .read bulut/u8_2_fatura.sql
 -- Fiyatlar: AWS'nin Frankfurt bölgesindeki taahhütsüz (on-demand) liste fiyatları, Aralık 2026.
 -- Kur: 1 dolar = 51,2 TL (11 Aralık 2026).
---
 -- ① Kafka ve alarm işi aynı sunucuda, 7/24 açık. AWS bir ayı 730 saat sayar.
--- ② Aynı sunucu yalnızca metro çalışırken açık kalsın: pazartesi-perşembe ve pazar 06.00-24.00 (günde 18 saat),
---    cuma ve cumartesi gece metrosuyla 24 saat. Bir haftanın saatini çarpımlarla yazın; bir ay 52 / 12 hafta.
+-- ② Sunucu yalnızca metro çalışırken açık kalsın: pazartesi-perşembe ve pazar 06.00-24.00, günde 18 saat;
+--    cuma ve cumartesi 24 saat, çünkü o iki günün seferleri ertesi sabah 06.00'ya kadar sürer.
+--    Bir haftanın saatini çarpımlarla yazın; bir ay 52 / 12 hafta.
 
 WITH olay AS (
     -- Bir kart olayının diskte kapladığı yer: lab'daki tablonun dosya boyutu bölü satır sayısı

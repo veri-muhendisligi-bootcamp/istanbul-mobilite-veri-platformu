@@ -1,7 +1,8 @@
 #!/bin/bash
 # Oturum 8 | Hazırlık. Depo kökünde çalışır: bash oturumlar/08/hazirlik.sh
-# 1. Lab servislerinin çalıştığını sınar. Bugün Kafka ve Spark gerekmez.
-# 2. lake.bronze.kart_gecis tablosunu kurar: pazartesinin turnike olayları, kart numarası ve kart türüyle.
+# 1. Lab servislerini sınar; kapalıysa başlatır. Bugün Kafka ve Spark gerekmez.
+# 2. Pazartesi kullanılan turnike olaylarını kart numarası ve kart türüyle birlikte lake.bronze.kart_gecis
+#    tablosuna yazar.
 #    Tablo doğruysa dokunmaz. Kart numarası ve kart türü eğitim için üretilmiştir.
 # 3. lake.gold.durak_yogunluk tablosunu kurar ve AI ajanı için yalnızca gold katmanını okuyan bir kimlik açar.
 #    Ajanın bağlantısı .lab/ajan_baglan.sql dosyasına yazılır; dosya kimliğin gizli anahtarını taşır, depoya girmez.

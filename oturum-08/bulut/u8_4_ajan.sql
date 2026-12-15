@@ -1,5 +1,5 @@
--- Uygulama 4 | AI ajanının sorguları
--- Hazırlanmış örnek: ilk iki sorgu eğitim için yazıldı, gerçek bir ajanın çıktısı değil.
+-- Uygulama 4 | AI Ajanının Sorguları
+-- İlk iki sorgu, ajanın iki soruya yazdığı cevaplar; ikisi de eğitim için hazırlandı.
 -- Kendi kimliğinizle, DuckDB terminalinde: .read bulut/u8_4_ajan.sql
 -- Ajanın kimliğiyle, komut terminalinde:  bash oturumlar/08/ajan.sh bulut/u8_4_ajan.sql
 

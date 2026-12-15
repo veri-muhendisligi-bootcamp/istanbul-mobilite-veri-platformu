@@ -1,7 +1,7 @@
 """Oturum 8 | Hazırlık. hazirlik.sh çalıştırır; tek başına çalıştırılmaz.
 
 Adımlar:
-  kart     pazartesinin turnike olaylarını kart numarası ve kart türüyle birlikte lake.bronze.kart_gecis tablosuna yazar
+  kart     pazartesi kullanılan turnike olaylarını kart numarası ve kart türüyle birlikte lake.bronze.kart_gecis tablosuna yazar
   gold     lake.gold.durak_yogunluk tablosunu kurar: her durağın 5 dakikalık penceredeki tekrarsız geçişi
   ajan     AI ajanı için ayrı bir kimlik açar: yalnızca gold katmanını okuyabilir. Bağlantı .lab/ajan_baglan.sql
   sina     ajanın gold'u okuyup bronze'u okuyamadığını sınar
