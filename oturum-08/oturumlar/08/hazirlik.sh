@@ -1,14 +1,14 @@
 #!/bin/bash
 # Oturum 8 | Hazırlık. Depo kökünde çalışır: bash oturumlar/08/hazirlik.sh
 # 1. Lab servislerini sınar; kapalıysa başlatır. Bugün Kafka ve Spark gerekmez.
-# 2. Pazartesi kullanılan turnike olaylarını kart numarası ve kart türüyle birlikte lake.bronze.kart_gecis
+# 2. Oturum 7'de kullanılan turnike olaylarını kart numarası ve kart türüyle birlikte lake.bronze.kart_gecis
 #    tablosuna yazar.
 #    Tablo doğruysa dokunmaz. Kart numarası ve kart türü eğitim için üretilmiştir.
 # 3. lake.gold.durak_yogunluk tablosunu kurar ve AI ajanı için yalnızca gold katmanını okuyan bir kimlik açar.
 #    Ajanın bağlantısı .lab/ajan_baglan.sql dosyasına yazılır; dosya kimliğin gizli anahtarını taşır, depoya girmez.
 # 4. Ajanın gold tablosunu okuyabildiğini, bronze tablosunu okuyamadığını sınar.
 # Baştan almak için: bash oturumlar/08/hazirlik.sh sifirla
-#   Uygulama 3'ün ve ödevin tablolarını siler, kart tablosunu yeniden kurar.
+#   Uygulama 3'ün tablosunu siler, kart tablosunu yeniden kurar.
 set -uo pipefail
 cd "$(dirname "$0")/../.." || exit 1
 PY=/opt/lab/venv/bin/python

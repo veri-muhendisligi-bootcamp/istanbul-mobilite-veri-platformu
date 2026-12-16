@@ -8,7 +8,7 @@ Bugünün hikayesi: İstanbul Mobilite Veri Platformu'nun veri ekibindesiniz. Pl
 2. Platform ayda kaça mal olur?
 3. Turnike olaylarına kart numarası eklenince bu veri nerede işlenir ve bir AI ajanı hangi tablolara erişir?
 
-Veri, pazartesi kullandığımız turnike olayları: M2'nin 16 Ocak 2024 Salı sabahı 08.00-08.30 arasındaki geçişleri. Bu kez her olayda kart numarası ve kart türü de var: `lake.bronze.kart_gecis`, 21.153 satır. Kart numarası ve kart türü eğitim için üretildi; gerçek bir kişiye ya da karta ait değil. Herkesin tablosu aynıdır; sonuçlar herkeste aynı çıkar.
+Veri, Oturum 7'de kullandığımız turnike olayları: M2'nin 16 Ocak 2024 Salı sabahı 08.00-08.30 arasındaki geçişleri. Bu kez her olayda kart numarası ve kart türü de var: `lake.bronze.kart_gecis`, 21.153 satır. Kart numarası ve kart türü eğitim için üretildi; gerçek bir kişiye ya da karta ait değil. Herkesin tablosu aynıdır; sonuçlar herkeste aynı çıkar.
 
 Uygulamayı bitiremezseniz: çözüm slaytından sonra eğitmen çözümü sohbete yapıştırır. Çözümü dosyaya yapıştırıp kaydedin ve sonraki uygulamaya geçin.
 
@@ -35,7 +35,7 @@ bash oturumlar/08/hazirlik.sh
 Son satır `HAZIR: lake.bronze.kart_gecis 21.153 satır, lake.gold.durak_yogunluk 96 satır; ajan gold'u okuyor, bronze'u okuyamıyor` yazar. Hazırlık dört adımda çalışır:
 
 - Lab servislerini sınar; kapalıysa başlatır. Bugün Kafka ve Spark gerekmez.
-- Pazartesi kullandığımız olayları kart numarası ve kart türüyle birlikte `lake.bronze.kart_gecis` tablosuna yazar. Tablo doğruysa dokunmaz.
+- Oturum 7'de kullandığımız olayları kart numarası ve kart türüyle birlikte `lake.bronze.kart_gecis` tablosuna yazar. Tablo doğruysa dokunmaz.
 - `lake.gold.durak_yogunluk` tablosunu kurar: her durağın 5 dakikalık pencerelerdeki tekrarsız geçişi. AI ajanı için ayrı bir kimlik açar; bu kimlik yalnızca gold katmanını okuyabilir.
 - Ajanın kimliğiyle gold tablosunu okur, bronze tablosunu okumayı dener ve reddedildiğini görür.
 
@@ -47,7 +47,7 @@ Ardından ikinci bir terminal açın ve DuckDB terminalini başlatın:
 make sql
 ```
 
-Yeni klasörler: `oturumlar/08` bugünün betikleri, `bulut` uygulamaların ve ödevin dosyaları.
+Yeni klasörler: `oturumlar/08` bugünün betikleri, `bulut` uygulamaların dosyaları.
 
 ## Blok 1 | Lab'ın Buluttaki Karşılığı
 
@@ -85,7 +85,7 @@ SELECT count(*) FROM lake.bronze.kart_gecis;
 
 Bu bir Iceberg tablosu ve sorguyu Spark değil, DuckDB çalıştırıyor. Öneride hangi satır bununla çelişiyor?
 
-- ③ Öteki iki yanlış satırı bulun. Pazartesi oturumunda Kafka'da gördüklerinizi ve bugün anlatılan depolama türlerini düşünün.
+- ③ Öteki iki yanlış satırı bulun. Oturum 7'de Kafka'da gördüklerinizi ve bugün anlatılan depolama türlerini düşünün.
 
 Sohbete: yanlış üç satırın numarası; her biri için yanlışın nedeni ve doğru servis.
 
@@ -158,7 +158,7 @@ Analiz ekibi sabah 08.00-08.30 arasında her durakta hangi kart türüyle kaç g
 
 Dosya: `bulut/u8_3_kart_turu.sql`. Tablo `DROP TABLE IF EXISTS` ile silinip `CREATE TABLE ... AS SELECT` ile yeniden kurulur; DuckDB Iceberg tablolarında `CREATE OR REPLACE` yazılamıyor. Tabloya yalnızca durak, kart türü ve geçiş sayısı girer; kart numarası girmez.
 
-- Boşluk ①: aynı olay iki kez gelmişse bir kez sayılır. Pazartesi oturumunda hangi kolonla tekrarsız saymıştık?
+- Boşluk ①: aynı olay iki kez gelmişse bir kez sayılır. Oturum 7'de hangi kolonla tekrarsız saymıştık?
 - Boşluk ②: 5'ten az geçişi olan gruplar tabloya girmez. `HAVING` gruplar oluştuktan sonra çalışan süzgeçtir; koşulu bir grubun sayısına koyar.
 
 Dosyayı kaydedin ve DuckDB terminalinde çalıştırın:
@@ -223,7 +223,7 @@ Sohbete: Soru 1'in iki cevabı ve aradaki farkın nedeni; ajanın kimliğiyle ce
 | `EKSİK: lab servisleri başlamadı` | Codespace yeniden açıldı ve servisler kapalı | `make baslat`, sonra komut yeniden çalışır |
 | `Terminated` ya da `Killed` | Codespace'in 8 GB belleği doldu | Fazladan açılan terminaller kapatılır; sorun sürerse Codespace durdurulup yeniden açılır |
 
-Hazırlığı baştan almak için, komut terminalinde: `bash oturumlar/08/hazirlik.sh sifirla`. Komut Uygulama 3'ün ve ödevin tablolarını siler, kart tablosunu yeniden kurar.
+Hazırlığı baştan almak için, komut terminalinde: `bash oturumlar/08/hazirlik.sh sifirla`. Komut Uygulama 3'ün tablosunu siler, kart tablosunu yeniden kurar.
 
 ## Kapanış
 
@@ -235,6 +235,6 @@ git commit -m "Bulut, maliyet, KVKK ve ajan"
 git push
 ```
 
-Ödev 21 Aralık Pazartesi oturumuna kadar: ödev belgesindeki adımlar `bulut/odev_kart_turu_5dk.sql` ve `bulut/ajan_baglami.yml` dosyalarında yapılır. Kontrol, komut terminalinde: `make odev-kontrol N=08`. Kanıt kodu ve depo bağlantısı Airtable'a yüklenir.
+Bu oturumun ödevi yok; eğitimin son ödevi 23 Aralık Çarşamba oturumunda verilecek.
 
 Son olarak Codespace'i durdurun: github.com/codespaces sayfasında Codespace'in yanındaki `...` menüsünden "Stop codespace".

@@ -1,13 +1,13 @@
 """Oturum 8 | Hazırlık. hazirlik.sh çalıştırır; tek başına çalıştırılmaz.
 
 Adımlar:
-  kart     pazartesi kullanılan turnike olaylarını kart numarası ve kart türüyle birlikte lake.bronze.kart_gecis tablosuna yazar
+  kart     Oturum 7'de kullanılan turnike olaylarını kart numarası ve kart türüyle birlikte lake.bronze.kart_gecis tablosuna yazar
   gold     lake.gold.durak_yogunluk tablosunu kurar: her durağın 5 dakikalık penceredeki tekrarsız geçişi
   ajan     AI ajanı için ayrı bir kimlik açar: yalnızca gold katmanını okuyabilir. Bağlantı .lab/ajan_baglan.sql
   sina     ajanın gold'u okuyup bronze'u okuyamadığını sınar
-  sifirla  Uygulama 3'ün ve ödevin tablolarını siler; öteki adımları baştan çalıştırır
+  sifirla  Uygulama 3'ün tablosunu siler; öteki adımları baştan çalıştırır
 
-Turnike olayları pazartesiyle aynı yoldan üretilir: M2 hattının 16 Ocak 2024 Salı sabahı 08.00-08.30 geçişleri,
+Turnike olayları Oturum 7'dekiyle aynı yoldan üretilir: M2 hattının 16 Ocak 2024 Salı sabahı 08.00-08.30 geçişleri,
 m2_sabah.csv'deki gerçek saatlik sayılardan, sabit tohumlu bir rastgele sayı üreteciyle. Kart numarası ve kart türü
 eğitim için üretilmiştir; gerçek bir kişiye ya da karta ait değildir. Herkesin tablosu aynı olur.
 """
@@ -53,7 +53,7 @@ def sayi(n):
     return f"{n:,}".replace(",", ".")
 
 
-# --- Turnike olayları: pazartesinin olay.py'siyle aynı üretim --------------------------------------------------
+# --- Turnike olayları: Oturum 7'nin olay.py'siyle aynı üretim --------------------------------------------------
 
 def istasyonlar():
     with KAYNAK.open(encoding="utf-8") as f:
@@ -72,7 +72,7 @@ def turnike_sayisi(saatlik):
 
 
 def olaylar():
-    """08.00-08.30 olayları, olay zamanı sırasıyla. olay_id pazartesinin turnike topic'indekiyle aynıdır."""
+    """08.00-08.30 olayları, olay zamanı sırasıyla. olay_id Oturum 7'nin turnike topic'indekiyle aynıdır."""
     rnd = random.Random(TOHUM)
     liste = []
     for hat, durak, s07, s08, s09 in istasyonlar():
@@ -252,8 +252,7 @@ def sina():
 
 
 def sifirla(b):
-    for tablo in ("gold.durak_kart_turu", "gold.durak_kart_turu_5dk"):
-        b.execute(f"DROP TABLE IF EXISTS lake.{tablo}")
+    b.execute("DROP TABLE IF EXISTS lake.gold.durak_kart_turu")
 
 
 def main():
